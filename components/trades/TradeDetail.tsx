@@ -1,0 +1,151 @@
+// ============================================
+// TRADE DETAIL VIEW COMPONENT
+// ============================================
+
+'use client';
+
+import { Trade } from '@/types';
+import { format, parseISO } from 'date-fns';
+import {
+  Calendar,
+  Clock,
+  DollarSign,
+  Tag,
+  TrendingUp,
+  TrendingDown,
+  MessageSquare,
+  Image as ImageIcon,
+} from 'lucide-react';
+
+interface TradeDetailProps {
+  trade: Trade;
+  onEdit?: () => void;
+  onDelete?: () => void;
+}
+
+export function TradeDetail({ trade, onEdit, onDelete }: TradeDetailProps) {
+  const isProfit = trade.pnl > 0;
+  const isLoss = trade.pnl < 0;
+
+  const formatPnL = (pnl: number) => {
+    const prefix = pnl > 0 ? '+' : '';
+    return `${prefix}$${pnl.toFixed(2)}`;
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Header with PnL */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h3 className="text-2xl font-bold text-gray-900">{trade.symbol}</h3>
+          <div className="flex items-center gap-2 mt-1">
+            <span className="px-2 py-1 text-xs rounded-full bg-[var(--primary)]/10 text-[var(--primary)]">
+              {trade.assetType}
+            </span>
+            <span className="px-2 py-1 text-xs rounded-full bg-[var(--secondary)]/10 text-[var(--secondary)]">
+              {trade.session}
+            </span>
+          </div>
+        </div>
+        <div
+          className={`text-3xl font-bold ${
+            isProfit
+              ? 'pnl-positive'
+              : isLoss
+              ? 'pnl-negative'
+              : 'pnl-neutral'
+          }`}
+        >
+          {formatPnL(trade.pnl)}
+        </div>
+      </div>
+
+      {/* Trade Info Grid */}
+      <div className="grid grid-cols-2 gap-4">
+        <div className="flex items-center gap-3 p-3 rounded-xl bg-gray-50">
+          <Calendar className="text-[var(--primary)]" size={20} />
+          <div>
+            <p className="text-xs text-gray-500">Trade Date</p>
+            <p className="font-medium">
+              {format(parseISO(trade.tradeDate), 'MMM dd, yyyy')}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3 p-3 rounded-xl bg-gray-50">
+          <Clock className="text-[var(--secondary)]" size={20} />
+          <div>
+            <p className="text-xs text-gray-500">Session</p>
+            <p className="font-medium">{trade.session}</p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3 p-3 rounded-xl bg-gray-50">
+          <Tag className="text-[var(--accent)]" size={20} />
+          <div>
+            <p className="text-xs text-gray-500">Asset Type</p>
+            <p className="font-medium">{trade.assetType}</p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3 p-3 rounded-xl bg-gray-50">
+          {isProfit ? (
+            <TrendingUp className="text-green-500" size={20} />
+          ) : (
+            <TrendingDown className="text-red-500" size={20} />
+          )}
+          <div>
+            <p className="text-xs text-gray-500">Result</p>
+            <p className={`font-medium ${isProfit ? 'pnl-positive' : 'pnl-negative'}`}>
+              {isProfit ? 'Win' : isLoss ? 'Loss' : 'Breakeven'}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Screenshot */}
+      {trade.screenshot && (
+        <div>
+          <div className="flex items-center gap-2 mb-2">
+            <ImageIcon className="text-gray-500" size={16} />
+            <span className="text-sm font-medium text-gray-700">Screenshot</span>
+          </div>
+          <img
+            src={trade.screenshot}
+            alt="Trade screenshot"
+            className="w-full rounded-xl border border-gray-200"
+          />
+        </div>
+      )}
+
+      {/* Comments */}
+      {trade.comment && (
+        <div>
+          <div className="flex items-center gap-2 mb-2">
+            <MessageSquare className="text-gray-500" size={16} />
+            <span className="text-sm font-medium text-gray-700">Notes</span>
+          </div>
+          <p className="text-gray-600 p-4 rounded-xl bg-gray-50 whitespace-pre-wrap">
+            {trade.comment}
+          </p>
+        </div>
+      )}
+
+      {/* Actions */}
+      {(onEdit || onDelete) && (
+        <div className="flex gap-3 pt-4 border-t border-gray-100">
+          {onEdit && (
+            <button onClick={onEdit} className="btn-secondary flex-1">
+              Edit Trade
+            </button>
+          )}
+          {onDelete && (
+            <button onClick={onDelete} className="btn-danger flex-1">
+              Delete Trade
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

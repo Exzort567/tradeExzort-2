@@ -1,0 +1,371 @@
+// ============================================
+// TRADES TABLE COMPONENT
+// ============================================
+
+'use client';
+
+import { useState } from 'react';
+import { Trade, AssetType, Session } from '@/types';
+import { format, parseISO } from 'date-fns';
+import {
+  Eye,
+  Pencil,
+  Trash2,
+  ArrowUpDown,
+  Filter,
+  Search,
+  X,
+} from 'lucide-react';
+
+interface TradesTableProps {
+  trades: Trade[];
+  onView: (trade: Trade) => void;
+  onEdit: (trade: Trade) => void;
+  onDelete: (trade: Trade) => void;
+}
+
+type SortField = 'tradeDate' | 'symbol' | 'pnl' | 'assetType' | 'session';
+type SortOrder = 'asc' | 'desc';
+
+export function TradesTable({
+  trades,
+  onView,
+  onEdit,
+  onDelete,
+}: TradesTableProps) {
+  const [search, setSearch] = useState('');
+  const [sortField, setSortField] = useState<SortField>('tradeDate');
+  const [sortOrder, setSortOrder] = useState<SortOrder>('desc');
+  const [filterAsset, setFilterAsset] = useState<AssetType | 'all'>('all');
+  const [filterSession, setFilterSession] = useState<Session | 'all'>('all');
+  const [filterResult, setFilterResult] = useState<'all' | 'win' | 'loss'>('all');
+  const [showFilters, setShowFilters] = useState(false);
+
+  // Filter and sort trades
+  const filteredTrades = trades
+    .filter((trade) => {
+      // Search filter
+      if (
+        search &&
+        !trade.symbol.toLowerCase().includes(search.toLowerCase())
+      ) {
+        return false;
+      }
+      // Asset type filter
+      if (filterAsset !== 'all' && trade.assetType !== filterAsset) {
+        return false;
+      }
+      // Session filter
+      if (filterSession !== 'all' && trade.session !== filterSession) {
+        return false;
+      }
+      // Result filter
+      if (filterResult === 'win' && trade.pnl <= 0) return false;
+      if (filterResult === 'loss' && trade.pnl >= 0) return false;
+      return true;
+    })
+    .sort((a, b) => {
+      let comparison = 0;
+      switch (sortField) {
+        case 'tradeDate':
+          comparison =
+            new Date(a.tradeDate).getTime() - new Date(b.tradeDate).getTime();
+          break;
+        case 'symbol':
+          comparison = a.symbol.localeCompare(b.symbol);
+          break;
+        case 'pnl':
+          comparison = a.pnl - b.pnl;
+          break;
+        case 'assetType':
+          comparison = a.assetType.localeCompare(b.assetType);
+          break;
+        case 'session':
+          comparison = a.session.localeCompare(b.session);
+          break;
+      }
+      return sortOrder === 'asc' ? comparison : -comparison;
+    });
+
+  const handleSort = (field: SortField) => {
+    if (sortField === field) {
+      setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortField(field);
+      setSortOrder('desc');
+    }
+  };
+
+  const formatPnL = (pnl: number) => {
+    const prefix = pnl > 0 ? '+' : '';
+    return `${prefix}$${pnl.toFixed(2)}`;
+  };
+
+  const clearFilters = () => {
+    setSearch('');
+    setFilterAsset('all');
+    setFilterSession('all');
+    setFilterResult('all');
+  };
+
+  const hasActiveFilters =
+    search || filterAsset !== 'all' || filterSession !== 'all' || filterResult !== 'all';
+
+  return (
+    <div className="space-y-4">
+      {/* Search and Filter Bar */}
+      <div className="flex flex-col md:flex-row gap-4">
+        {/* Search */}
+        <div className="relative flex-1">
+          <Search
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500"
+            size={20}
+          />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search by symbol..."
+            className="w-full h-11 pl-10 pr-4 bg-slate-950/50 border border-slate-700 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all text-sm"
+          />
+        </div>
+
+        {/* Filter Toggle */}
+        <button
+          onClick={() => setShowFilters(!showFilters)}
+          className={`h-11 px-4 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-medium rounded-lg transition-all flex items-center gap-2 ${
+            hasActiveFilters ? 'border-blue-500' : ''
+          }`}
+        >
+          <Filter size={18} />
+          Filters
+          {hasActiveFilters && (
+            <span className="w-5 h-5 rounded-full bg-blue-500 text-white text-xs flex items-center justify-center">
+              !
+            </span>
+          )}
+        </button>
+      </div>
+
+      {/* Filter Panel */}
+      {showFilters && (
+        <div className="bg-slate-900/60 backdrop-blur-xl border border-slate-800 rounded-xl p-4 animate-fadeIn">
+          <div className="flex flex-wrap gap-4">
+            {/* Asset Type Filter */}
+            <div className="flex-1 min-w-[150px]">
+              <label className="block text-sm font-medium text-slate-300 mb-1">
+                Asset Type
+              </label>
+              <select
+                value={filterAsset}
+                onChange={(e) =>
+                  setFilterAsset(e.target.value as AssetType | 'all')
+                }
+                className="w-full h-10 px-3 bg-slate-950/50 border border-slate-700 rounded-lg text-white text-sm focus:outline-none focus:border-blue-500 appearance-none cursor-pointer"
+                style={{
+                  backgroundImage: `url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%2364748b' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e")`,
+                  backgroundPosition: 'right 0.5rem center',
+                  backgroundRepeat: 'no-repeat',
+                  backgroundSize: '1.25em 1.25em'
+                }}
+              >
+                <option value="all">All Types</option>
+                <option value="Indices">Indices</option>
+                <option value="Commodities">Commodities</option>
+                <option value="Forex">Forex</option>
+                <option value="Crypto">Crypto</option>
+              </select>
+            </div>
+
+            {/* Session Filter */}
+            <div className="flex-1 min-w-[150px]">
+              <label className="block text-sm font-medium text-slate-300 mb-1">
+                Session
+              </label>
+              <select
+                value={filterSession}
+                onChange={(e) =>
+                  setFilterSession(e.target.value as Session | 'all')
+                }
+                className="w-full h-10 px-3 bg-slate-950/50 border border-slate-700 rounded-lg text-white text-sm focus:outline-none focus:border-blue-500 appearance-none cursor-pointer"
+                style={{
+                  backgroundImage: `url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%2364748b' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e")`,
+                  backgroundPosition: 'right 0.5rem center',
+                  backgroundRepeat: 'no-repeat',
+                  backgroundSize: '1.25em 1.25em'
+                }}
+              >
+                <option value="all">All Sessions</option>
+                <option value="Asia">Asia</option>
+                <option value="London">London</option>
+                <option value="New York">New York</option>
+              </select>
+            </div>
+
+            {/* Result Filter */}
+            <div className="flex-1 min-w-[150px]">
+              <label className="block text-sm font-medium text-slate-300 mb-1">
+                Result
+              </label>
+              <select
+                value={filterResult}
+                onChange={(e) =>
+                  setFilterResult(e.target.value as 'all' | 'win' | 'loss')
+                }
+                className="w-full h-10 px-3 bg-slate-950/50 border border-slate-700 rounded-lg text-white text-sm focus:outline-none focus:border-blue-500 appearance-none cursor-pointer"
+                style={{
+                  backgroundImage: `url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%2364748b' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e")`,
+                  backgroundPosition: 'right 0.5rem center',
+                  backgroundRepeat: 'no-repeat',
+                  backgroundSize: '1.25em 1.25em'
+                }}
+              >
+                <option value="all">All Results</option>
+                <option value="win">Wins Only</option>
+                <option value="loss">Losses Only</option>
+              </select>
+            </div>
+
+            {/* Clear Filters */}
+            {hasActiveFilters && (
+              <div className="flex items-end">
+                <button
+                  onClick={clearFilters}
+                  className="h-10 px-4 bg-slate-700 hover:bg-slate-600 text-slate-300 font-medium rounded-lg transition-all flex items-center gap-2"
+                >
+                  <X size={16} />
+                  Clear
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Results Count */}
+      <p className="text-sm text-slate-400">
+        Showing {filteredTrades.length} of {trades.length} trades
+      </p>
+
+      {/* Table */}
+      <div className="bg-slate-900/60 backdrop-blur-xl border border-slate-800 rounded-2xl overflow-hidden">
+        <table className="data-table">
+          <thead>
+            <tr>
+              <th>
+                <button
+                  onClick={() => handleSort('tradeDate')}
+                  className="flex items-center gap-1 hover:text-[var(--primary)]"
+                >
+                  Date
+                  <ArrowUpDown size={14} />
+                </button>
+              </th>
+              <th>
+                <button
+                  onClick={() => handleSort('symbol')}
+                  className="flex items-center gap-1 hover:text-[var(--primary)]"
+                >
+                  Symbol
+                  <ArrowUpDown size={14} />
+                </button>
+              </th>
+              <th>
+                <button
+                  onClick={() => handleSort('assetType')}
+                  className="flex items-center gap-1 hover:text-[var(--primary)]"
+                >
+                  Type
+                  <ArrowUpDown size={14} />
+                </button>
+              </th>
+              <th>
+                <button
+                  onClick={() => handleSort('session')}
+                  className="flex items-center gap-1 hover:text-[var(--primary)]"
+                >
+                  Session
+                  <ArrowUpDown size={14} />
+                </button>
+              </th>
+              <th>
+                <button
+                  onClick={() => handleSort('pnl')}
+                  className="flex items-center gap-1 hover:text-[var(--primary)]"
+                >
+                  PnL
+                  <ArrowUpDown size={14} />
+                </button>
+              </th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filteredTrades.length === 0 ? (
+              <tr>
+                <td colSpan={6} className="text-center py-8 text-slate-400">
+                  No trades found
+                </td>
+              </tr>
+            ) : (
+              filteredTrades.map((trade) => (
+                <tr key={trade.id}>
+                  <td className="whitespace-nowrap">
+                    {format(parseISO(trade.tradeDate), 'MMM dd, yyyy')}
+                  </td>
+                  <td className="font-semibold">{trade.symbol}</td>
+                  <td>
+                    <span className="px-2 py-1 text-xs rounded-full bg-[var(--primary)]/10 text-[var(--primary)]">
+                      {trade.assetType}
+                    </span>
+                  </td>
+                  <td>
+                    <span className="px-2 py-1 text-xs rounded-full bg-[var(--secondary)]/10 text-[var(--secondary)]">
+                      {trade.session}
+                    </span>
+                  </td>
+                  <td
+                    className={`font-semibold ${
+                      trade.pnl > 0
+                        ? 'pnl-positive'
+                        : trade.pnl < 0
+                        ? 'pnl-negative'
+                        : 'pnl-neutral'
+                    }`}
+                  >
+                    {formatPnL(trade.pnl)}
+                  </td>
+                  <td>
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => onView(trade)}
+                        className="p-2 rounded-lg hover:bg-slate-700/50 transition-colors"
+                        title="View"
+                      >
+                        <Eye size={18} className="text-slate-400" />
+                      </button>
+                      <button
+                        onClick={() => onEdit(trade)}
+                        className="p-2 rounded-lg hover:bg-slate-700/50 transition-colors"
+                        title="Edit"
+                      >
+                        <Pencil size={18} className="text-blue-400" />
+                      </button>
+                      <button
+                        onClick={() => onDelete(trade)}
+                        className="p-2 rounded-lg hover:bg-red-500/10 transition-colors"
+                        title="Delete"
+                      >
+                        <Trash2 size={18} className="text-red-400" />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
