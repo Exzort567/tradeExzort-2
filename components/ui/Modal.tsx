@@ -49,9 +49,9 @@ export function Modal({
   };
 
   return (
-    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto" onClick={onClose}>
+    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={onClose}>
       <div
-        className={`bg-slate-900 border border-slate-700 rounded-2xl ${sizeClasses[size]} w-full my-8 flex flex-col max-h-[90vh] shadow-2xl`}
+        className={`bg-slate-900 border border-slate-700 rounded-2xl ${sizeClasses[size]} w-full max-h-[90vh] flex flex-col shadow-2xl`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
