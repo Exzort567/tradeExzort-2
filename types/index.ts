@@ -8,10 +8,72 @@ export type AssetType = 'Indices' | 'Commodities' | 'Forex' | 'Crypto';
 // Trading sessions based on market hours
 export type Session = 'Asia' | 'London' | 'New York';
 
+// ============================================
+// ACCOUNT TYPES
+// ============================================
+
+// Account types available
+export type AccountType = 'challenge' | 'funded' | 'personal';
+
+// Base account interface
+export interface BaseAccount {
+  id: string;
+  userId: string;
+  name: string;
+  accountType: AccountType;
+  balance: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// Challenge Account - prop firm challenge
+export interface ChallengeAccount extends BaseAccount {
+  accountType: 'challenge';
+  propFirmName: string;
+  maxDailyDrawdown: number; // percentage
+  maxDrawdown: number; // percentage
+  profitTarget: number; // percentage
+  consistency?: number; // percentage (optional rule)
+}
+
+// Funded Account - prop firm funded
+export interface FundedAccount extends BaseAccount {
+  accountType: 'funded';
+  propFirmName: string;
+  maxDailyDrawdown: number; // percentage
+  maxDrawdown: number; // percentage
+  consistency?: number; // percentage (optional rule)
+}
+
+// Personal/Live Account
+export interface PersonalAccount extends BaseAccount {
+  accountType: 'personal';
+}
+
+// Union type for all account types
+export type TradingAccount = ChallengeAccount | FundedAccount | PersonalAccount;
+
+// Form data for creating/updating accounts
+export interface AccountFormData {
+  name: string;
+  accountType: AccountType;
+  balance: number;
+  propFirmName?: string;
+  maxDailyDrawdown?: number;
+  maxDrawdown?: number;
+  profitTarget?: number;
+  consistency?: number;
+}
+
+// ============================================
+// TRADE TYPES
+// ============================================
+
 // Trade object stored in IndexedDB
 export interface Trade {
   id: string;
   userId: string;
+  accountId: string; // Reference to trading account
   symbol: string;
   assetType: AssetType;
   session: Session;
@@ -27,6 +89,7 @@ export interface Trade {
 
 // Form data for creating/updating trades
 export interface TradeFormData {
+  accountId: string;
   symbol: string;
   assetType: AssetType;
   session: Session;

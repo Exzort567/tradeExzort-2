@@ -5,6 +5,7 @@
 'use client';
 
 import { useAuth } from '@/contexts/AuthContext';
+import { useAccountContext } from '@/contexts/AccountContext';
 import { useTrades } from '@/hooks/useTrades';
 import { useAnalytics } from '@/hooks/useAnalytics';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
@@ -31,7 +32,8 @@ import { useStaggerChildren } from '@/lib/animations';
 
 export default function DashboardPage() {
   const { user } = useAuth();
-  const { trades, loading } = useTrades(user?.id || null);
+  const { selectedAccountId, selectedAccount } = useAccountContext();
+  const { trades, loading } = useTrades(user?.id || null, selectedAccountId);
   const {
     stats,
     equityCurve,
@@ -70,7 +72,10 @@ export default function DashboardPage() {
       <div className="mb-4">
         <h1 className="text-2xl md:text-3xl font-bold text-white">Dashboard</h1>
         <p className="text-slate-300 mt-1 text-sm md:text-base">
-          Track your trading performance at a glance
+          {selectedAccount 
+            ? `Viewing stats for ${selectedAccount.name}`
+            : 'Track your trading performance at a glance'
+          }
         </p>
       </div>
 

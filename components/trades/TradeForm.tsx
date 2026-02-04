@@ -5,8 +5,10 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
-import { Trade, TradeFormData, AssetType, Session } from '@/types';
-import { Upload, Image as ImageIcon, X } from 'lucide-react';
+import { Trade, TradeFormData, AssetType, Session, TradingAccount } from '@/types';
+import { Upload, Image as ImageIcon, X, Wallet, Trophy, Building2, User, AlertCircle } from 'lucide-react';
+import { useAccountContext } from '@/contexts/AccountContext';
+import Link from 'next/link';
 
 interface TradeFormProps {
   initialData?: Trade;
@@ -24,7 +26,10 @@ export function TradeForm({
   onCancel,
   isSubmitting = false,
 }: TradeFormProps) {
+  const { accounts, selectedAccountId } = useAccountContext();
+  
   const [formData, setFormData] = useState<TradeFormData>({
+    accountId: initialData?.accountId || selectedAccountId || '',
     symbol: initialData?.symbol || '',
     assetType: initialData?.assetType || 'Forex',
     session: initialData?.session || 'London',
@@ -41,6 +46,13 @@ export function TradeForm({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [confluenceInput, setConfluenceInput] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Update accountId when selectedAccountId changes (only for new trades)
+  useEffect(() => {
+    if (!initialData && selectedAccountId && !formData.accountId) {
+      setFormData((prev) => ({ ...prev, accountId: selectedAccountId }));
+    }
+  }, [selectedAccountId, initialData, formData.accountId]);
 
   // Handle paste for screenshot
   useEffect(() => {
@@ -61,6 +73,19 @@ export function TradeForm({
     document.addEventListener('paste', handlePaste);
     return () => document.removeEventListener('paste', handlePaste);
   }, []);
+
+  const getAccountIcon = (account: TradingAccount) => {
+    switch (account.accountType) {
+      case 'challenge':
+        return <Trophy size={16} className="text-yellow-400" />;
+      case 'funded':
+        return <Building2 size={16} className="text-green-400" />;
+      case 'personal':
+        return <User size={16} className="text-blue-400" />;
+      default:
+        return <Wallet size={16} className="text-slate-400" />;
+    }
+  };
 
   const handleImageUpload = async (file: File) => {
     const screenshots = formData.screenshots || [];
@@ -95,6 +120,10 @@ export function TradeForm({
 
   const validateForm = (): boolean => {
     const newErrors: Record<string, string> = {};
+
+    if (!formData.accountId) {
+      newErrors.accountId = 'Please select an account';
+    }
 
     if (!formData.symbol.trim()) {
       newErrors.symbol = 'Symbol is required';
@@ -149,6 +178,59 @@ export function TradeForm({
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+      {/* Account Selection */}
+      <div className="flex flex-col gap-2">
+        <label className="block text-sm font-medium text-slate-300 ml-1">
+          Account *
+        </label>
+        {accounts.length > 0 ? (
+          <>
+            <select
+              value={formData.accountId}
+              onChange={(e) =>
+                setFormData((prev) => ({ ...prev, accountId: e.target.value }))
+              }
+              className={`w-full h-11 px-4 bg-slate-950/50 border ${
+                errors.accountId ? 'border-red-500' : 'border-slate-700'
+              } rounded-lg text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all text-sm appearance-none cursor-pointer`}
+              style={{
+                backgroundImage: `url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%2364748b' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e")`,
+                backgroundPosition: 'right 0.75rem center',
+                backgroundRepeat: 'no-repeat',
+                backgroundSize: '1.5em 1.5em'
+              }}
+            >
+              <option value="">Select an account...</option>
+              {accounts.map((account) => (
+                <option key={account.id} value={account.id}>
+                  {account.name} ({account.accountType === 'challenge' ? 'Challenge' : account.accountType === 'funded' ? 'Funded' : 'Personal'})
+                </option>
+              ))}
+            </select>
+            {errors.accountId && (
+              <p className="text-red-400 text-sm ml-1">{errors.accountId}</p>
+            )}
+          </>
+        ) : (
+          <div className="p-4 bg-slate-950/50 border border-slate-700 rounded-lg">
+            <div className="flex items-center gap-2 text-yellow-400 mb-2">
+              <AlertCircle size={16} />
+              <span className="text-sm font-medium">No accounts found</span>
+            </div>
+            <p className="text-sm text-slate-400 mb-3">
+              You need to create an account before adding trades.
+            </p>
+            <Link
+              href="/accounts"
+              className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg transition-colors"
+            >
+              <Wallet size={16} />
+              Create Account
+            </Link>
+          </div>
+        )}
+      </div>
+
       {/* Symbol */}
       <div className="flex flex-col gap-2">
         <label className="block text-sm font-medium text-slate-300 ml-1">

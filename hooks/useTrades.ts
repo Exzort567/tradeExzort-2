@@ -4,7 +4,7 @@
 
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Trade, TradeFormData } from '@/types';
 import {
   getTrades as fetchTrades,
@@ -14,15 +14,21 @@ import {
   getTradesByDate as fetchTradesByDate,
 } from '@/lib/storage/trades';
 
-export function useTrades(userId: string | null) {
-  const [trades, setTrades] = useState<Trade[]>([]);
+export function useTrades(userId: string | null, accountId?: string | null) {
+  const [allTrades, setAllTrades] = useState<Trade[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  // Filter trades by account if accountId is provided
+  const trades = useMemo(() => {
+    if (!accountId) return allTrades;
+    return allTrades.filter((trade) => trade.accountId === accountId);
+  }, [allTrades, accountId]);
 
   // Fetch all trades on mount and when userId changes
   useEffect(() => {
     if (!userId) {
-      setTrades([]);
+      setAllTrades([]);
       setLoading(false);
       return;
     }
@@ -31,7 +37,7 @@ export function useTrades(userId: string | null) {
       try {
         setLoading(true);
         const data = await fetchTrades(userId);
-        setTrades(data);
+        setAllTrades(data);
         setError(null);
       } catch (err) {
         console.error('Error loading trades:', err);
@@ -51,7 +57,7 @@ export function useTrades(userId: string | null) {
 
       try {
         const newTrade = await storeTrade(userId, tradeData);
-        setTrades((prev) => [newTrade, ...prev]);
+        setAllTrades((prev) => [newTrade, ...prev]);
         return newTrade;
       } catch (err) {
         console.error('Error saving trade:', err);
@@ -73,7 +79,7 @@ export function useTrades(userId: string | null) {
       try {
         const updatedTrade = await modifyTrade(tradeId, userId, tradeData);
         if (updatedTrade) {
-          setTrades((prev) =>
+          setAllTrades((prev) =>
             prev.map((t) => (t.id === tradeId ? updatedTrade : t))
           );
         }
@@ -95,7 +101,7 @@ export function useTrades(userId: string | null) {
       try {
         const success = await removeTrade(tradeId, userId);
         if (success) {
-          setTrades((prev) => prev.filter((t) => t.id !== tradeId));
+          setAllTrades((prev) => prev.filter((t) => t.id !== tradeId));
         }
         return success;
       } catch (err) {
@@ -129,7 +135,7 @@ export function useTrades(userId: string | null) {
     try {
       setLoading(true);
       const data = await fetchTrades(userId);
-      setTrades(data);
+      setAllTrades(data);
       setError(null);
     } catch (err) {
       console.error('Error refreshing trades:', err);
@@ -141,6 +147,7 @@ export function useTrades(userId: string | null) {
 
   return {
     trades,
+    allTrades, // All trades regardless of account filter
     loading,
     error,
     addTrade,

@@ -7,6 +7,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
+import { useAccountContext } from '@/contexts/AccountContext';
 import { useTrades } from '@/hooks/useTrades';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { PnLCalendar } from '@/components/calendar/PnLCalendar';
@@ -16,7 +17,8 @@ import { Calendar as CalendarIcon } from 'lucide-react';
 
 export default function CalendarPage() {
   const { user } = useAuth();
-  const { trades, loading, deleteTrade } = useTrades(user?.id || null);
+  const { selectedAccountId, selectedAccount } = useAccountContext();
+  const { trades, loading, deleteTrade } = useTrades(user?.id || null, selectedAccountId);
   const router = useRouter();
 
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -68,7 +70,10 @@ export default function CalendarPage() {
       <div>
         <h1 className="text-3xl font-bold text-white">P&L Calendar</h1>
         <p className="text-slate-400 mt-1">
-          Visualize your daily trading performance
+          {selectedAccount 
+            ? `Viewing calendar for ${selectedAccount.name}`
+            : 'Visualize your daily trading performance'
+          }
         </p>
       </div>
 

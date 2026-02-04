@@ -15,7 +15,9 @@ import {
   TrendingDown,
   MessageSquare,
   Image as ImageIcon,
+  Wallet,
 } from 'lucide-react';
+import { useAccountContext } from '@/contexts/AccountContext';
 
 interface TradeDetailProps {
   trade: Trade;
@@ -24,12 +26,18 @@ interface TradeDetailProps {
 }
 
 export function TradeDetail({ trade, onEdit, onDelete }: TradeDetailProps) {
+  const { accounts } = useAccountContext();
   const isProfit = trade.pnl > 0;
   const isLoss = trade.pnl < 0;
 
   const formatPnL = (pnl: number) => {
     const prefix = pnl > 0 ? '+' : '';
     return `${prefix}$${pnl.toFixed(2)}`;
+  };
+
+  const getAccountName = (accountId: string): string => {
+    const account = accounts.find((a) => a.id === accountId);
+    return account?.name || 'Unknown Account';
   };
 
   return (
@@ -41,6 +49,12 @@ export function TradeDetail({ trade, onEdit, onDelete }: TradeDetailProps) {
           <div className="min-w-0 flex-1">
             <h3 className="text-lg font-bold text-white">{trade.symbol}</h3>
             <div className="flex items-center gap-1 mt-1 flex-wrap">
+              {trade.accountId && (
+                <span className="px-2 py-0.5 text-xs rounded-full bg-slate-700/50 text-slate-300 flex items-center gap-1">
+                  <Wallet size={10} />
+                  {getAccountName(trade.accountId)}
+                </span>
+              )}
               <span className="px-2 py-0.5 text-xs rounded-full bg-[var(--primary)]/10 text-[var(--primary)]">
                 {trade.assetType}
               </span>

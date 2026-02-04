@@ -15,14 +15,17 @@ import {
   LogOut,
   Menu,
   X,
+  Wallet,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import { AccountSelector } from '@/components/accounts/AccountSelector';
 import { useState } from 'react';
 
 const navItems = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/trades', label: 'Trades', icon: LineChart },
   { href: '/calendar', label: 'Calendar', icon: Calendar },
+  { href: '/accounts', label: 'Accounts', icon: Wallet },
   { href: '/trades/new', label: 'Add Trade', icon: Plus },
 ];
 
@@ -67,13 +70,18 @@ export function Sidebar() {
       >
         <div className="flex flex-col h-full p-4">
           {/* Logo */}
-          <div className="flex flex-col items-center px-4 py-6 mb-6">
+          <div className="flex flex-col items-center px-4 py-6 mb-4">
             <h1 className="text-2xl font-bold text-white tracking-wider">
               TradeExzort
             </h1>
             <p className="text-xs text-slate-300 mt-1.5 tracking-wide">
               Master Your Trades
             </p>
+          </div>
+
+          {/* Account Selector */}
+          <div className="px-2 mb-4">
+            <AccountSelector />
           </div>
 
           {/* Navigation */}

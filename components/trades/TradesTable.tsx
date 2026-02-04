@@ -5,7 +5,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Trade, AssetType, Session } from '@/types';
+import { Trade, AssetType, Session, TradingAccount } from '@/types';
 import { format, parseISO } from 'date-fns';
 import {
   Eye,
@@ -15,7 +15,9 @@ import {
   Filter,
   Search,
   X,
+  Wallet,
 } from 'lucide-react';
+import { useAccountContext } from '@/contexts/AccountContext';
 
 interface TradesTableProps {
   trades: Trade[];
@@ -33,6 +35,7 @@ export function TradesTable({
   onEdit,
   onDelete,
 }: TradesTableProps) {
+  const { accounts } = useAccountContext();
   const [search, setSearch] = useState('');
   const [sortField, setSortField] = useState<SortField>('tradeDate');
   const [sortOrder, setSortOrder] = useState<SortOrder>('desc');
@@ -40,6 +43,12 @@ export function TradesTable({
   const [filterSession, setFilterSession] = useState<Session | 'all'>('all');
   const [filterResult, setFilterResult] = useState<'all' | 'win' | 'loss'>('all');
   const [showFilters, setShowFilters] = useState(false);
+
+  // Helper to get account name
+  const getAccountName = (accountId: string): string => {
+    const account = accounts.find((a) => a.id === accountId);
+    return account?.name || 'Unknown Account';
+  };
 
   // Filter and sort trades
   const filteredTrades = trades
@@ -270,6 +279,7 @@ export function TradesTable({
                   <ArrowUpDown size={14} />
                 </button>
               </th>
+              <th>Account</th>
               <th>
                 <button
                   onClick={() => handleSort('assetType')}
@@ -303,7 +313,7 @@ export function TradesTable({
           <tbody>
             {filteredTrades.length === 0 ? (
               <tr>
-                <td colSpan={6} className="text-center py-8 text-slate-400">
+                <td colSpan={7} className="text-center py-8 text-slate-400">
                   No trades found
                 </td>
               </tr>
@@ -314,6 +324,11 @@ export function TradesTable({
                     {format(parseISO(trade.tradeDate), 'MMM dd, yyyy')}
                   </td>
                   <td className="font-semibold">{trade.symbol}</td>
+                  <td>
+                    <span className="px-2 py-1 text-xs rounded-full bg-slate-700/50 text-slate-300 truncate max-w-[120px] inline-block">
+                      {trade.accountId ? getAccountName(trade.accountId) : 'No Account'}
+                    </span>
+                  </td>
                   <td>
                     <span className="px-2 py-1 text-xs rounded-full bg-[var(--primary)]/10 text-[var(--primary)]">
                       {trade.assetType}
@@ -401,7 +416,11 @@ export function TradesTable({
               </div>
 
               {/* Info Badges */}
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
+                <span className="px-2 py-1 text-xs rounded-full bg-slate-700/50 text-slate-300 flex items-center gap-1">
+                  <Wallet size={12} />
+                  {trade.accountId ? getAccountName(trade.accountId) : 'No Account'}
+                </span>
                 <span className="px-2 py-1 text-xs rounded-full bg-[var(--primary)]/10 text-[var(--primary)]">
                   {trade.assetType}
                 </span>
