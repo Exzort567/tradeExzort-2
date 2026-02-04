@@ -9,13 +9,23 @@ import { AccountProvider } from '@/contexts/AccountContext';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { PageLoader } from '@/components/ui/LoadingSpinner';
 import { AnimatedBackground } from '@/components/ui/AnimatedBackgrounds';
+import { useEffect } from 'react';
 
 export default function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const { loading } = useAuth();
+  const { loading, user } = useAuth();
+
+  // Expose user ID globally for console access
+  useEffect(() => {
+    if (user) {
+      (window as any).__USER_ID__ = user.id;
+      (window as any).__USER_EMAIL__ = user.email;
+      console.log('🆔 User ID available at: window.__USER_ID__');
+    }
+  }, [user]);
 
   if (loading) {
     return <PageLoader />;
