@@ -247,8 +247,8 @@ export function TradesTable({
         Showing {filteredTrades.length} of {trades.length} trades
       </p>
 
-      {/* Table */}
-      <div className="bg-slate-900/60 backdrop-blur-xl border border-slate-800 rounded-2xl overflow-hidden">
+      {/* Table - Desktop View */}
+      <div className="hidden lg:block bg-slate-900/60 backdrop-blur-xl border border-slate-800 rounded-2xl overflow-hidden">
         <table className="data-table">
           <thead>
             <tr>
@@ -365,6 +365,77 @@ export function TradesTable({
             )}
           </tbody>
         </table>
+      </div>
+
+      {/* Card View - Mobile */}
+      <div className="lg:hidden space-y-3">
+        {filteredTrades.length === 0 ? (
+          <div className="bg-slate-900/60 backdrop-blur-xl border border-slate-800 rounded-2xl p-8 text-center text-slate-400">
+            No trades found
+          </div>
+        ) : (
+          filteredTrades.map((trade) => (
+            <div
+              key={trade.id}
+              className="bg-slate-900/60 backdrop-blur-xl border border-slate-800 rounded-xl p-4 space-y-3"
+            >
+              {/* Header Row */}
+              <div className="flex items-start justify-between">
+                <div>
+                  <h3 className="text-lg font-bold text-white">{trade.symbol}</h3>
+                  <p className="text-sm text-slate-400">
+                    {format(parseISO(trade.tradeDate), 'MMM dd, yyyy')}
+                  </p>
+                </div>
+                <div
+                  className={`text-lg font-bold ${
+                    trade.pnl > 0
+                      ? 'pnl-positive'
+                      : trade.pnl < 0
+                      ? 'pnl-negative'
+                      : 'pnl-neutral'
+                  }`}
+                >
+                  {formatPnL(trade.pnl)}
+                </div>
+              </div>
+
+              {/* Info Badges */}
+              <div className="flex gap-2">
+                <span className="px-2 py-1 text-xs rounded-full bg-[var(--primary)]/10 text-[var(--primary)]">
+                  {trade.assetType}
+                </span>
+                <span className="px-2 py-1 text-xs rounded-full bg-[var(--secondary)]/10 text-[var(--secondary)]">
+                  {trade.session}
+                </span>
+              </div>
+
+              {/* Actions */}
+              <div className="flex gap-2 pt-2 border-t border-slate-700">
+                <button
+                  onClick={() => onView(trade)}
+                  className="flex-1 h-9 px-3 bg-slate-700 hover:bg-slate-600 text-white text-sm font-medium rounded-lg transition-colors flex items-center justify-center gap-2"
+                >
+                  <Eye size={16} />
+                  View
+                </button>
+                <button
+                  onClick={() => onEdit(trade)}
+                  className="flex-1 h-9 px-3 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg transition-colors flex items-center justify-center gap-2"
+                >
+                  <Pencil size={16} />
+                  Edit
+                </button>
+                <button
+                  onClick={() => onDelete(trade)}
+                  className="h-9 px-3 bg-red-600 hover:bg-red-700 text-white text-sm font-medium rounded-lg transition-colors flex items-center justify-center"
+                >
+                  <Trash2 size={16} />
+                </button>
+              </div>
+            </div>
+          ))
+        )}
       </div>
     </div>
   );

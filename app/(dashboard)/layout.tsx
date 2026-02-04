@@ -25,7 +25,7 @@ export default function DashboardLayout({
       <AnimatedBackground />
       <Sidebar />
       <main className="flex-1 min-h-screen overflow-auto relative z-10">
-        <div className="container-padding pt-16 md:pt-6">{children}</div>
+        <div className="container-padding pt-20 md:pt-6">{children}</div>
       </main>
     </div>
   );

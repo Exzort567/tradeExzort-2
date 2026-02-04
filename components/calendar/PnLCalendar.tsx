@@ -168,7 +168,7 @@ export function PnLCalendar({
                 }`}
               >
                 <span
-                  className={`text-sm ${
+                  className={`text-xs mb-0.5 ${
                     isTodayDate ? 'font-bold text-[var(--primary)]' : ''
                   }`}
                 >
@@ -177,13 +177,13 @@ export function PnLCalendar({
                 {hasTrades && (
                   <>
                     <span
-                      className={`text-xs font-semibold ${
+                      className={`text-[10px] font-semibold ${
                         isProfit ? 'pnl-positive' : isLoss ? 'pnl-negative' : ''
                       }`}
                     >
                       {formatPnL(day.pnl)}
                     </span>
-                    <span className="text-[10px] text-gray-400">
+                    <span className="text-[9px] text-gray-400">
                       {day.trades.length} trade{day.trades.length > 1 ? 's' : ''}
                     </span>
                   </>
@@ -224,8 +224,8 @@ export function PnLCalendar({
         {selectedDay && (
           <div className="space-y-4">
             {/* Day Summary */}
-            <div className="flex items-center justify-between p-4 rounded-xl bg-gray-50">
-              <span className="text-gray-600">Daily P&L</span>
+            <div className="flex items-center justify-between p-4 rounded-xl bg-gray-800/50">
+              <span className="text-gray-300">Daily P&L</span>
               <span
                 className={`text-xl font-bold ${
                   selectedDay.pnl > 0
@@ -245,16 +245,16 @@ export function PnLCalendar({
                 <div
                   key={trade.id}
                   onClick={() => handleTradeClick(trade)}
-                  className="flex items-center justify-between p-4 rounded-xl border border-gray-100 hover:border-[var(--primary)]/30 hover:bg-[var(--primary)]/5 cursor-pointer transition-all"
+                  className="flex items-center justify-between p-4 rounded-xl border border-gray-700 hover:border-[var(--primary)]/50 hover:bg-[var(--primary)]/10 cursor-pointer transition-all"
                 >
                   <div>
-                    <p className="font-semibold">{trade.symbol}</p>
+                    <p className="font-semibold text-white">{trade.symbol}</p>
                     <div className="flex items-center gap-2 mt-1">
-                      <span className="text-xs text-gray-500">
+                      <span className="text-xs text-gray-400">
                         {trade.assetType}
                       </span>
-                      <span className="text-xs text-gray-400">•</span>
-                      <span className="text-xs text-gray-500">
+                      <span className="text-xs text-gray-500">•</span>
+                      <span className="text-xs text-gray-400">
                         {trade.session}
                       </span>
                     </div>

@@ -42,7 +42,7 @@ export function Sidebar() {
       {/* Mobile menu button */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="fixed top-4 left-4 z-50 md:hidden p-2 rounded-lg bg-[var(--primary)] text-white shadow-lg"
+        className="fixed top-4 right-4 z-50 md:hidden p-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white shadow-lg transition-colors"
       >
         {isOpen ? <X size={24} /> : <Menu size={24} />}
       </button>
@@ -50,16 +50,20 @@ export function Sidebar() {
       {/* Mobile overlay */}
       {isOpen && (
         <div
-          className="fixed inset-0 bg-black/50 z-30 md:hidden"
+          className="fixed inset-0 bg-black/70 z-40 md:hidden backdrop-blur-sm"
           onClick={() => setIsOpen(false)}
         />
       )}
 
       {/* Sidebar */}
       <aside
-        className={`sidebar fixed md:sticky top-0 left-0 w-64 h-screen z-40 transition-transform duration-300 ${
+        className={`fixed md:sticky top-0 left-0 w-64 h-screen z-[45] transition-transform duration-300 bg-slate-900 border-r border-slate-700 ${
           isOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
         }`}
+        style={{ 
+          backgroundColor: 'rgb(15, 23, 42)',
+          borderRight: '1px solid rgb(51, 65, 85)'
+        }}
       >
         <div className="flex flex-col h-full p-4">
           {/* Logo */}
