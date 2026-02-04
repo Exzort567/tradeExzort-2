@@ -4,6 +4,7 @@
 
 'use client';
 
+import { useState } from 'react';
 import { Trade } from '@/types';
 import { format, parseISO } from 'date-fns';
 import {
@@ -18,6 +19,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { useAccountContext } from '@/contexts/AccountContext';
+import { ImageViewer } from '@/components/ui/ImageViewer';
 
 interface TradeDetailProps {
   trade: Trade;
@@ -27,6 +29,8 @@ interface TradeDetailProps {
 
 export function TradeDetail({ trade, onEdit, onDelete }: TradeDetailProps) {
   const { accounts } = useAccountContext();
+  const [isImageViewerOpen, setIsImageViewerOpen] = useState(false);
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const isProfit = trade.pnl > 0;
   const isLoss = trade.pnl < 0;
 
@@ -38,6 +42,18 @@ export function TradeDetail({ trade, onEdit, onDelete }: TradeDetailProps) {
   const getAccountName = (accountId: string): string => {
     const account = accounts.find((a) => a.id === accountId);
     return account?.name || 'Unknown Account';
+  };
+
+  // Get all images from trade
+  const images = trade.screenshots && trade.screenshots.length > 0
+    ? trade.screenshots
+    : trade.screenshot
+    ? [trade.screenshot]
+    : [];
+
+  const openImageViewer = (index: number) => {
+    setCurrentImageIndex(index);
+    setIsImageViewerOpen(true);
   };
 
   return (
@@ -134,7 +150,7 @@ export function TradeDetail({ trade, onEdit, onDelete }: TradeDetailProps) {
                     src={screenshot}
                     alt={`Trade screenshot ${index + 1}`}
                     className="w-full h-24 object-cover rounded-lg border border-gray-700 cursor-pointer hover:opacity-80 transition-opacity"
-                    onClick={() => window.open(screenshot, '_blank')}
+                    onClick={() => openImageViewer(index)}
                   />
                 ))}
               </div>
@@ -143,7 +159,7 @@ export function TradeDetail({ trade, onEdit, onDelete }: TradeDetailProps) {
                 src={trade.screenshot}
                 alt="Trade screenshot"
                 className="w-full h-32 object-contain rounded-lg border border-gray-700 cursor-pointer hover:opacity-80 transition-opacity"
-                onClick={() => window.open(trade.screenshot, '_blank')}
+                onClick={() => openImageViewer(0)}
               />
             ) : null}
           </div>
@@ -197,6 +213,17 @@ export function TradeDetail({ trade, onEdit, onDelete }: TradeDetailProps) {
             </button>
           )}
         </div>
+      )}
+
+      {/* Image Viewer */}
+      {images.length > 0 && (
+        <ImageViewer
+          isOpen={isImageViewerOpen}
+          onClose={() => setIsImageViewerOpen(false)}
+          images={images}
+          currentIndex={currentImageIndex}
+          onIndexChange={setCurrentImageIndex}
+        />
       )}
     </div>
   );
