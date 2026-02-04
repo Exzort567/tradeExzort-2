@@ -28,7 +28,7 @@ export default function LoginPage() {
       if (error) {
         if (error.message.includes('Email not confirmed') ||
             error.message.includes('email') ||
-            error.status === 400) {
+            (error as any).status === 400) {
           setError('Please check your email and confirm your account before logging in. Check your spam folder if you don\'t see it.');
         } else {
           setError(error.message);
