@@ -5,6 +5,7 @@
 'use client';
 
 import { useEffect, ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
 interface ModalProps {
@@ -42,43 +43,58 @@ export function Modal({
   if (!isOpen) return null;
 
   const sizeClasses = {
-    sm: 'max-w-sm',
-    md: 'max-w-md',
-    lg: 'max-w-xl',
-    xl: 'max-w-2xl',
+    sm: 'max-w-[360px]',
+    md: 'max-w-[440px]',
+    lg: 'max-w-[520px]',
+    xl: 'max-w-[640px]',
   };
 
-  return (
+  const modalContent = (
     <div 
-      className="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden"
-      style={{ margin: 0, padding: 0 }}
+      className="fixed inset-0 z-[9999] overflow-y-auto"
+      aria-labelledby="modal-title"
+      role="dialog"
+      aria-modal="true"
     >
       {/* Backdrop */}
       <div 
-        className="absolute inset-0 bg-black/80 backdrop-blur-sm"
+        className="fixed inset-0 bg-black/80 backdrop-blur-sm transition-opacity"
         onClick={onClose}
+        aria-hidden="true"
       />
       
-      {/* Modal Container */}
-      <div
-        className={`relative ${sizeClasses[size]} w-[calc(100%-2rem)] max-h-[80vh] bg-slate-900 border border-slate-700 rounded-xl shadow-2xl flex flex-col animate-scaleIn`}
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-700 flex-shrink-0">
-          <h2 className="text-lg font-semibold text-white pr-4 truncate">{title}</h2>
-          <button
-            onClick={onClose}
-            className="p-2 rounded-lg hover:bg-slate-700 transition-colors flex-shrink-0 ml-auto"
-            aria-label="Close modal"
-          >
-            <X size={20} className="text-slate-300" />
-          </button>
-        </div>
+      {/* Modal positioning wrapper */}
+      <div className="fixed inset-0 flex items-center justify-center p-4">
+        {/* Modal Container */}
+        <div
+          className={`${sizeClasses[size]} w-full bg-slate-900 border border-slate-700 rounded-xl shadow-2xl flex flex-col max-h-[85vh] relative`}
+          onClick={(e) => e.stopPropagation()}
+        >
+          {/* Header - fixed at top */}
+          <div className="flex items-center justify-between px-4 py-3 border-b border-slate-700 shrink-0">
+            <h2 id="modal-title" className="text-base font-semibold text-white pr-8">{title}</h2>
+            <button
+              onClick={onClose}
+              className="absolute top-2 right-2 p-2 rounded-lg hover:bg-slate-700 transition-colors"
+              aria-label="Close modal"
+            >
+              <X size={18} className="text-slate-300" />
+            </button>
+          </div>
 
-        {/* Content - scrollable */}
-        <div className="p-5 overflow-y-auto flex-1 overscroll-contain">{children}</div>
+          {/* Content - scrollable */}
+          <div className="p-4 overflow-y-auto flex-1 overscroll-contain">
+            {children}
+          </div>
+        </div>
       </div>
     </div>
   );
+
+  // Use portal to render modal at document body level
+  if (typeof window !== 'undefined') {
+    return createPortal(modalContent, document.body);
+  }
+
+  return modalContent;
 }
