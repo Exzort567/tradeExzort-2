@@ -103,18 +103,53 @@ export function TradeDetail({ trade, onEdit, onDelete }: TradeDetailProps) {
         </div>
       </div>
 
-      {/* Screenshot */}
-      {trade.screenshot && (
+      {/* Screenshots */}
+      {((trade.screenshots && trade.screenshots.length > 0) || trade.screenshot) && (
         <div>
           <div className="flex items-center gap-2 mb-2">
             <ImageIcon className="text-gray-400" size={16} />
-            <span className="text-sm font-medium text-white">Screenshot</span>
+            <span className="text-sm font-medium text-white">Screenshot{(trade.screenshots && trade.screenshots.length > 1) ? 's' : ''}</span>
           </div>
-          <img
-            src={trade.screenshot}
-            alt="Trade screenshot"
-            className="w-full rounded-xl border border-gray-700"
-          />
+          {trade.screenshots && trade.screenshots.length > 0 ? (
+            <div className="grid grid-cols-2 gap-3">
+              {trade.screenshots.map((screenshot, index) => (
+                <img
+                  key={index}
+                  src={screenshot}
+                  alt={`Trade screenshot ${index + 1}`}
+                  className="w-full rounded-xl border border-gray-700 cursor-pointer hover:opacity-80 transition-opacity"
+                  onClick={() => window.open(screenshot, '_blank')}
+                />
+              ))}
+            </div>
+          ) : trade.screenshot ? (
+            <img
+              src={trade.screenshot}
+              alt="Trade screenshot"
+              className="w-full rounded-xl border border-gray-700 cursor-pointer hover:opacity-80 transition-opacity"
+              onClick={() => window.open(trade.screenshot, '_blank')}
+            />
+          ) : null}
+        </div>
+      )}
+
+      {/* Confluences */}
+      {trade.confluences && trade.confluences.length > 0 && (
+        <div>
+          <div className="flex items-center gap-2 mb-2">
+            <MessageSquare className="text-gray-400" size={16} />
+            <span className="text-sm font-medium text-white">Confluence Factors</span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {trade.confluences.map((confluence, index) => (
+              <span
+                key={index}
+                className="px-3 py-1.5 bg-blue-500/10 border border-blue-500/30 rounded-lg text-sm text-blue-300"
+              >
+                {confluence}
+              </span>
+            ))}
+          </div>
         </div>
       )}
 

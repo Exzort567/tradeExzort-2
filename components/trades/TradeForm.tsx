@@ -30,6 +30,8 @@ export function TradeForm({
     session: initialData?.session || 'London',
     pnl: initialData?.pnl || 0,
     screenshot: initialData?.screenshot || '',
+    screenshots: initialData?.screenshots || [],
+    confluences: initialData?.confluences || [],
     comment: initialData?.comment || '',
     tradeDate: initialData?.tradeDate
       ? initialData.tradeDate.split('T')[0]
@@ -37,6 +39,7 @@ export function TradeForm({
   });
 
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [confluenceInput, setConfluenceInput] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Handle paste for screenshot
@@ -60,22 +63,34 @@ export function TradeForm({
   }, []);
 
   const handleImageUpload = async (file: File) => {
+    const screenshots = formData.screenshots || [];
+    if (screenshots.length >= 5) {
+      alert('Maximum 5 screenshots allowed');
+      return;
+    }
+    
     // Convert to base64
     const reader = new FileReader();
     reader.onloadend = () => {
       setFormData((prev) => ({
         ...prev,
-        screenshot: reader.result as string,
+        screenshots: [...(prev.screenshots || []), reader.result as string],
       }));
     };
     reader.readAsDataURL(file);
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      handleImageUpload(file);
+    const files = Array.from(e.target.files || []);
+    const screenshots = formData.screenshots || [];
+    const remaining = 5 - screenshots.length;
+    
+    if (files.length > remaining) {
+      alert(`You can only upload ${remaining} more screenshot(s)`);
+      files.splice(remaining);
     }
+    
+    files.forEach(file => handleImageUpload(file));
   };
 
   const validateForm = (): boolean => {
@@ -101,8 +116,35 @@ export function TradeForm({
     await onSubmit(formData);
   };
 
-  const removeScreenshot = () => {
-    setFormData((prev) => ({ ...prev, screenshot: '' }));
+  const removeScreenshot = (index: number) => {
+    setFormData((prev) => ({
+      ...prev,
+      screenshots: (prev.screenshots || []).filter((_, i) => i !== index),
+    }));
+  };
+
+  const handleAddConfluence = () => {
+    if (!confluenceInput.trim()) return;
+    
+    setFormData((prev) => ({
+      ...prev,
+      confluences: [...(prev.confluences || []), confluenceInput.trim()],
+    }));
+    setConfluenceInput('');
+  };
+
+  const handleRemoveConfluence = (index: number) => {
+    setFormData((prev) => ({
+      ...prev,
+      confluences: (prev.confluences || []).filter((_, i) => i !== index),
+    }));
+  };
+
+  const handleConfluenceKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      handleAddConfluence();
+    }
   };
 
   return (
@@ -227,40 +269,49 @@ export function TradeForm({
         </div>
       </div>
 
-      {/* Screenshot */}
+      {/* Screenshots */}
       <div className="flex flex-col gap-2">
         <label className="block text-sm font-medium text-slate-300 ml-1">
-          Screenshot
+          Screenshots (Max 5)
         </label>
-        {formData.screenshot ? (
-          <div className="relative">
-            <img
-              src={formData.screenshot}
-              alt="Trade screenshot"
-              className="w-full h-48 object-cover rounded-xl border border-slate-700"
-            />
-            <button
-              type="button"
-              onClick={removeScreenshot}
-              className="absolute top-2 right-2 p-1.5 bg-red-500 text-white rounded-full hover:bg-red-600 transition-colors"
-            >
-              <X size={16} />
-            </button>
+        
+        {/* Screenshots Grid */}
+        {(formData.screenshots && formData.screenshots.length > 0) && (
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mb-3">
+            {formData.screenshots.map((screenshot, index) => (
+              <div key={index} className="relative group">
+                <img
+                  src={screenshot}
+                  alt={`Screenshot ${index + 1}`}
+                  className="w-full h-32 object-cover rounded-lg border border-slate-700"
+                />
+                <button
+                  type="button"
+                  onClick={() => removeScreenshot(index)}
+                  className="absolute top-1.5 right-1.5 p-1.5 bg-red-500 text-white rounded-full hover:bg-red-600 transition-colors opacity-0 group-hover:opacity-100"
+                >
+                  <X size={14} />
+                </button>
+              </div>
+            ))}
           </div>
-        ) : (
+        )}
+        
+        {/* Upload Button */}
+        {(!formData.screenshots || formData.screenshots.length < 5) && (
           <div
             onClick={() => fileInputRef.current?.click()}
-            className="border-2 border-dashed border-slate-600 rounded-xl p-8 text-center cursor-pointer hover:border-blue-500 hover:bg-blue-500/5 transition-all"
+            className="border-2 border-dashed border-slate-600 rounded-xl p-6 text-center cursor-pointer hover:border-blue-500 hover:bg-blue-500/5 transition-all"
           >
             <div className="flex flex-col items-center">
-              <div className="w-12 h-12 rounded-full bg-blue-500/10 flex items-center justify-center mb-3">
-                <ImageIcon className="text-blue-400" size={24} />
+              <div className="w-10 h-10 rounded-full bg-blue-500/10 flex items-center justify-center mb-2">
+                <ImageIcon className="text-blue-400" size={20} />
               </div>
               <p className="text-sm font-medium text-slate-300">
-                Click to upload or paste image
+                Click to upload or paste images
               </p>
               <p className="text-xs text-slate-500 mt-1">
-                PNG, JPG up to 5MB
+                {formData.screenshots?.length || 0}/5 uploaded
               </p>
             </div>
           </div>
@@ -269,9 +320,60 @@ export function TradeForm({
           ref={fileInputRef}
           type="file"
           accept="image/*"
+          multiple
           onChange={handleFileChange}
           className="hidden"
         />
+      </div>
+
+      {/* Confluences */}
+      <div className="flex flex-col gap-2">
+        <label className="block text-sm font-medium text-slate-300 ml-1">
+          Confluence Factors
+        </label>
+        
+        {/* Confluence Tags */}
+        {(formData.confluences && formData.confluences.length > 0) && (
+          <div className="flex flex-wrap gap-2 mb-2">
+            {formData.confluences.map((confluence, index) => (
+              <div
+                key={index}
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-500/10 border border-blue-500/30 rounded-lg text-sm text-blue-300"
+              >
+                <span>{confluence}</span>
+                <button
+                  type="button"
+                  onClick={() => handleRemoveConfluence(index)}
+                  className="hover:text-red-400 transition-colors"
+                >
+                  <X size={14} />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+        
+        {/* Confluence Input */}
+        <div className="flex gap-2">
+          <input
+            type="text"
+            value={confluenceInput}
+            onChange={(e) => setConfluenceInput(e.target.value)}
+            onKeyPress={handleConfluenceKeyPress}
+            placeholder="e.g., HTF support, Fibonacci 0.618, Supply zone"
+            className="flex-1 h-11 px-4 bg-slate-950/50 border border-slate-700 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all text-sm"
+          />
+          <button
+            type="button"
+            onClick={handleAddConfluence}
+            className="h-11 px-4 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors text-sm"
+          >
+            Add
+          </button>
+        </div>
+        <p className="text-xs text-slate-500 ml-1">
+          Press Enter or click Add to add confluence factors
+        </p>
       </div>
 
       {/* Comments */}

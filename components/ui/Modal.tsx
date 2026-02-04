@@ -49,17 +49,17 @@ export function Modal({
   };
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
+    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto" onClick={onClose}>
       <div
-        className={`modal-content ${sizeClasses[size]}`}
+        className={`bg-slate-900 border border-slate-700 rounded-2xl ${sizeClasses[size]} w-full my-8 flex flex-col max-h-[90vh] shadow-2xl`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-gray-700">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-700 flex-shrink-0">
           <h2 className="text-xl font-semibold text-white">{title}</h2>
           <button
             onClick={onClose}
-            className="p-2 rounded-lg hover:bg-white/10 transition-colors"
+            className="p-2 rounded-lg hover:bg-slate-700 transition-colors flex-shrink-0"
           >
             <X size={20} className="text-slate-300" />
           </button>

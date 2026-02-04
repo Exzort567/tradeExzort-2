@@ -16,7 +16,9 @@ export interface Trade {
   assetType: AssetType;
   session: Session;
   pnl: number;
-  screenshot?: string; // Base64 encoded image
+  screenshot?: string; // Base64 encoded image (deprecated)
+  screenshots?: string[]; // Array of base64 encoded images (max 5)
+  confluences?: string[]; // Array of confluence factors
   comment?: string;
   tradeDate: string; // ISO date string
   createdAt: string;
@@ -30,6 +32,8 @@ export interface TradeFormData {
   session: Session;
   pnl: number;
   screenshot?: string;
+  screenshots?: string[];
+  confluences?: string[];
   comment?: string;
   tradeDate: string;
 }
