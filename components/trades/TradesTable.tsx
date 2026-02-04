@@ -5,7 +5,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Trade, AssetType, Session, TradingAccount } from '@/types';
+import { Trade, AssetType, Session } from '@/types';
 import { format, parseISO } from 'date-fns';
 import {
   Eye,
@@ -16,6 +16,8 @@ import {
   Search,
   X,
   Wallet,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import { useAccountContext } from '@/contexts/AccountContext';
 
@@ -28,6 +30,8 @@ interface TradesTableProps {
 
 type SortField = 'tradeDate' | 'symbol' | 'pnl' | 'assetType' | 'session';
 type SortOrder = 'asc' | 'desc';
+
+const ITEMS_PER_PAGE = 10;
 
 export function TradesTable({
   trades,
@@ -43,6 +47,7 @@ export function TradesTable({
   const [filterSession, setFilterSession] = useState<Session | 'all'>('all');
   const [filterResult, setFilterResult] = useState<'all' | 'win' | 'loss'>('all');
   const [showFilters, setShowFilters] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
 
   // Helper to get account name
   const getAccountName = (accountId: string): string => {
@@ -53,22 +58,15 @@ export function TradesTable({
   // Filter and sort trades
   const filteredTrades = trades
     .filter((trade) => {
-      // Search filter
-      if (
-        search &&
-        !trade.symbol.toLowerCase().includes(search.toLowerCase())
-      ) {
+      if (search && !trade.symbol.toLowerCase().includes(search.toLowerCase())) {
         return false;
       }
-      // Asset type filter
       if (filterAsset !== 'all' && trade.assetType !== filterAsset) {
         return false;
       }
-      // Session filter
       if (filterSession !== 'all' && trade.session !== filterSession) {
         return false;
       }
-      // Result filter
       if (filterResult === 'win' && trade.pnl <= 0) return false;
       if (filterResult === 'loss' && trade.pnl >= 0) return false;
       return true;
@@ -77,8 +75,7 @@ export function TradesTable({
       let comparison = 0;
       switch (sortField) {
         case 'tradeDate':
-          comparison =
-            new Date(a.tradeDate).getTime() - new Date(b.tradeDate).getTime();
+          comparison = new Date(a.tradeDate).getTime() - new Date(b.tradeDate).getTime();
           break;
         case 'symbol':
           comparison = a.symbol.localeCompare(b.symbol);
@@ -115,10 +112,22 @@ export function TradesTable({
     setFilterAsset('all');
     setFilterSession('all');
     setFilterResult('all');
+    setCurrentPage(1);
   };
 
   const hasActiveFilters =
     search || filterAsset !== 'all' || filterSession !== 'all' || filterResult !== 'all';
+
+  // Pagination calculations
+  const totalPages = Math.ceil(filteredTrades.length / ITEMS_PER_PAGE);
+  const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+  const endIndex = startIndex + ITEMS_PER_PAGE;
+  const paginatedTrades = filteredTrades.slice(startIndex, endIndex);
+
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   return (
     <div className="space-y-4">
@@ -167,15 +176,13 @@ export function TradesTable({
               </label>
               <select
                 value={filterAsset}
-                onChange={(e) =>
-                  setFilterAsset(e.target.value as AssetType | 'all')
-                }
+                onChange={(e) => setFilterAsset(e.target.value as AssetType | 'all')}
                 className="w-full h-10 px-3 bg-slate-950/50 border border-slate-700 rounded-lg text-white text-sm focus:outline-none focus:border-blue-500 appearance-none cursor-pointer"
                 style={{
                   backgroundImage: `url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%2364748b' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e")`,
                   backgroundPosition: 'right 0.5rem center',
                   backgroundRepeat: 'no-repeat',
-                  backgroundSize: '1.25em 1.25em'
+                  backgroundSize: '1.25em 1.25em',
                 }}
               >
                 <option value="all">All Types</option>
@@ -193,15 +200,13 @@ export function TradesTable({
               </label>
               <select
                 value={filterSession}
-                onChange={(e) =>
-                  setFilterSession(e.target.value as Session | 'all')
-                }
+                onChange={(e) => setFilterSession(e.target.value as Session | 'all')}
                 className="w-full h-10 px-3 bg-slate-950/50 border border-slate-700 rounded-lg text-white text-sm focus:outline-none focus:border-blue-500 appearance-none cursor-pointer"
                 style={{
                   backgroundImage: `url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%2364748b' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e")`,
                   backgroundPosition: 'right 0.5rem center',
                   backgroundRepeat: 'no-repeat',
-                  backgroundSize: '1.25em 1.25em'
+                  backgroundSize: '1.25em 1.25em',
                 }}
               >
                 <option value="all">All Sessions</option>
@@ -218,15 +223,13 @@ export function TradesTable({
               </label>
               <select
                 value={filterResult}
-                onChange={(e) =>
-                  setFilterResult(e.target.value as 'all' | 'win' | 'loss')
-                }
+                onChange={(e) => setFilterResult(e.target.value as 'all' | 'win' | 'loss')}
                 className="w-full h-10 px-3 bg-slate-950/50 border border-slate-700 rounded-lg text-white text-sm focus:outline-none focus:border-blue-500 appearance-none cursor-pointer"
                 style={{
                   backgroundImage: `url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%2364748b' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e")`,
                   backgroundPosition: 'right 0.5rem center',
                   backgroundRepeat: 'no-repeat',
-                  backgroundSize: '1.25em 1.25em'
+                  backgroundSize: '1.25em 1.25em',
                 }}
               >
                 <option value="all">All Results</option>
@@ -252,9 +255,32 @@ export function TradesTable({
       )}
 
       {/* Results Count */}
-      <p className="text-sm text-slate-400">
-        Showing {filteredTrades.length} of {trades.length} trades
-      </p>
+      <div className="flex items-center justify-between">
+        <p className="text-sm text-slate-400">
+          Showing {filteredTrades.length > 0 ? startIndex + 1 : 0}-{Math.min(endIndex, filteredTrades.length)} of {filteredTrades.length} trades
+        </p>
+        {totalPages > 1 && (
+          <div className="flex items-center gap-1">
+            <button
+              onClick={() => handlePageChange(currentPage - 1)}
+              disabled={currentPage === 1}
+              className="h-8 w-8 flex items-center justify-center rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            >
+              <ChevronLeft size={16} />
+            </button>
+            <span className="px-3 text-sm text-slate-400">
+              Page {currentPage} of {totalPages}
+            </span>
+            <button
+              onClick={() => handlePageChange(currentPage + 1)}
+              disabled={currentPage === totalPages}
+              className="h-8 w-8 flex items-center justify-center rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            >
+              <ChevronRight size={16} />
+            </button>
+          </div>
+        )}
+      </div>
 
       {/* Table - Desktop View */}
       <div className="hidden lg:block bg-slate-900/60 backdrop-blur-xl border border-slate-800 rounded-2xl overflow-hidden">
@@ -311,14 +337,14 @@ export function TradesTable({
             </tr>
           </thead>
           <tbody>
-            {filteredTrades.length === 0 ? (
+            {paginatedTrades.length === 0 ? (
               <tr>
                 <td colSpan={7} className="text-center py-8 text-slate-400">
                   No trades found
                 </td>
               </tr>
             ) : (
-              filteredTrades.map((trade) => (
+              paginatedTrades.map((trade) => (
                 <tr key={trade.id}>
                   <td className="whitespace-nowrap">
                     {format(parseISO(trade.tradeDate), 'MMM dd, yyyy')}
@@ -384,12 +410,12 @@ export function TradesTable({
 
       {/* Card View - Mobile */}
       <div className="lg:hidden space-y-3">
-        {filteredTrades.length === 0 ? (
+        {paginatedTrades.length === 0 ? (
           <div className="bg-slate-900/60 backdrop-blur-xl border border-slate-800 rounded-2xl p-8 text-center text-slate-400">
             No trades found
           </div>
         ) : (
-          filteredTrades.map((trade) => (
+          paginatedTrades.map((trade) => (
             <div
               key={trade.id}
               className="bg-slate-900/60 backdrop-blur-xl border border-slate-800 rounded-xl p-4 space-y-3"
@@ -456,6 +482,71 @@ export function TradesTable({
           ))
         )}
       </div>
+
+      {/* Pagination - Bottom */}
+      {totalPages > 1 && (
+        <div className="flex items-center justify-center gap-2 pt-4">
+          <button
+            onClick={() => handlePageChange(1)}
+            disabled={currentPage === 1}
+            className="h-9 px-3 text-sm rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          >
+            First
+          </button>
+          <button
+            onClick={() => handlePageChange(currentPage - 1)}
+            disabled={currentPage === 1}
+            className="h-9 w-9 flex items-center justify-center rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          >
+            <ChevronLeft size={18} />
+          </button>
+
+          {/* Page Numbers */}
+          <div className="flex items-center gap-1">
+            {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+              let pageNum;
+              if (totalPages <= 5) {
+                pageNum = i + 1;
+              } else if (currentPage <= 3) {
+                pageNum = i + 1;
+              } else if (currentPage >= totalPages - 2) {
+                pageNum = totalPages - 4 + i;
+              } else {
+                pageNum = currentPage - 2 + i;
+              }
+
+              return (
+                <button
+                  key={pageNum}
+                  onClick={() => handlePageChange(pageNum)}
+                  className={`h-9 w-9 flex items-center justify-center rounded-lg transition-colors ${
+                    currentPage === pageNum
+                      ? 'bg-blue-600 text-white'
+                      : 'bg-slate-800 hover:bg-slate-700'
+                  }`}
+                >
+                  {pageNum}
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            onClick={() => handlePageChange(currentPage + 1)}
+            disabled={currentPage === totalPages}
+            className="h-9 w-9 flex items-center justify-center rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          >
+            <ChevronRight size={18} />
+          </button>
+          <button
+            onClick={() => handlePageChange(totalPages)}
+            disabled={currentPage === totalPages}
+            className="h-9 px-3 text-sm rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          >
+            Last
+          </button>
+        </div>
+      )}
     </div>
   );
 }
