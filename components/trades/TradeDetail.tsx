@@ -33,22 +33,22 @@ export function TradeDetail({ trade, onEdit, onDelete }: TradeDetailProps) {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Header with PnL */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h3 className="text-2xl font-bold text-white">{trade.symbol}</h3>
-          <div className="flex items-center gap-2 mt-1">
-            <span className="px-2 py-1 text-xs rounded-full bg-[var(--primary)]/10 text-[var(--primary)]">
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="text-xl font-bold text-white truncate">{trade.symbol}</h3>
+          <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+            <span className="px-2 py-0.5 text-xs rounded-full bg-[var(--primary)]/10 text-[var(--primary)]">
               {trade.assetType}
             </span>
-            <span className="px-2 py-1 text-xs rounded-full bg-[var(--secondary)]/10 text-[var(--secondary)]">
+            <span className="px-2 py-0.5 text-xs rounded-full bg-[var(--secondary)]/10 text-[var(--secondary)]">
               {trade.session}
             </span>
           </div>
         </div>
         <div
-          className={`text-3xl font-bold ${
+          className={`text-2xl font-bold shrink-0 ${
             isProfit
               ? 'pnl-positive'
               : isLoss
@@ -61,42 +61,42 @@ export function TradeDetail({ trade, onEdit, onDelete }: TradeDetailProps) {
       </div>
 
       {/* Trade Info Grid */}
-      <div className="grid grid-cols-2 gap-4">
-        <div className="flex items-center gap-3 p-3 rounded-xl bg-gray-800/50">
-          <Calendar className="text-[var(--primary)]" size={20} />
-          <div>
+      <div className="grid grid-cols-2 gap-2">
+        <div className="flex items-center gap-2 p-2 rounded-lg bg-gray-800/50">
+          <Calendar className="text-[var(--primary)] shrink-0" size={16} />
+          <div className="min-w-0">
             <p className="text-xs text-gray-400">Trade Date</p>
-            <p className="font-medium text-white">
+            <p className="text-sm font-medium text-white truncate">
               {format(parseISO(trade.tradeDate), 'MMM dd, yyyy')}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-3 p-3 rounded-xl bg-gray-800/50">
-          <Clock className="text-[var(--secondary)]" size={20} />
-          <div>
+        <div className="flex items-center gap-2 p-2 rounded-lg bg-gray-800/50">
+          <Clock className="text-[var(--secondary)] shrink-0" size={16} />
+          <div className="min-w-0">
             <p className="text-xs text-gray-400">Session</p>
-            <p className="font-medium text-white">{trade.session}</p>
+            <p className="text-sm font-medium text-white truncate">{trade.session}</p>
           </div>
         </div>
 
-        <div className="flex items-center gap-3 p-3 rounded-xl bg-gray-800/50">
-          <Tag className="text-[var(--accent)]" size={20} />
-          <div>
+        <div className="flex items-center gap-2 p-2 rounded-lg bg-gray-800/50">
+          <Tag className="text-[var(--accent)] shrink-0" size={16} />
+          <div className="min-w-0">
             <p className="text-xs text-gray-400">Asset Type</p>
-            <p className="font-medium text-white">{trade.assetType}</p>
+            <p className="text-sm font-medium text-white truncate">{trade.assetType}</p>
           </div>
         </div>
 
-        <div className="flex items-center gap-3 p-3 rounded-xl bg-gray-800/50">
+        <div className="flex items-center gap-2 p-2 rounded-lg bg-gray-800/50">
           {isProfit ? (
-            <TrendingUp className="text-green-500" size={20} />
+            <TrendingUp className="text-green-500 shrink-0" size={16} />
           ) : (
-            <TrendingDown className="text-red-500" size={20} />
+            <TrendingDown className="text-red-500 shrink-0" size={16} />
           )}
-          <div>
+          <div className="min-w-0">
             <p className="text-xs text-gray-400">Result</p>
-            <p className={`font-medium ${isProfit ? 'pnl-positive' : 'pnl-negative'}`}>
+            <p className={`text-sm font-medium ${isProfit ? 'pnl-positive' : 'pnl-negative'}`}>
               {isProfit ? 'Win' : isLoss ? 'Loss' : 'Breakeven'}
             </p>
           </div>
@@ -111,13 +111,13 @@ export function TradeDetail({ trade, onEdit, onDelete }: TradeDetailProps) {
             <span className="text-sm font-medium text-white">Screenshot{(trade.screenshots && trade.screenshots.length > 1) ? 's' : ''}</span>
           </div>
           {trade.screenshots && trade.screenshots.length > 0 ? (
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-2">
               {trade.screenshots.map((screenshot, index) => (
                 <img
                   key={index}
                   src={screenshot}
                   alt={`Trade screenshot ${index + 1}`}
-                  className="w-full rounded-xl border border-gray-700 cursor-pointer hover:opacity-80 transition-opacity"
+                  className="w-full max-h-32 object-cover rounded-lg border border-gray-700 cursor-pointer hover:opacity-80 transition-opacity"
                   onClick={() => window.open(screenshot, '_blank')}
                 />
               ))}
@@ -126,7 +126,7 @@ export function TradeDetail({ trade, onEdit, onDelete }: TradeDetailProps) {
             <img
               src={trade.screenshot}
               alt="Trade screenshot"
-              className="w-full rounded-xl border border-gray-700 cursor-pointer hover:opacity-80 transition-opacity"
+              className="w-full max-h-48 object-contain rounded-lg border border-gray-700 cursor-pointer hover:opacity-80 transition-opacity"
               onClick={() => window.open(trade.screenshot, '_blank')}
             />
           ) : null}
@@ -160,7 +160,7 @@ export function TradeDetail({ trade, onEdit, onDelete }: TradeDetailProps) {
             <MessageSquare className="text-gray-400" size={16} />
             <span className="text-sm font-medium text-white">Notes</span>
           </div>
-          <p className="text-gray-300 p-4 rounded-xl bg-gray-800/50 whitespace-pre-wrap">
+          <p className="text-sm text-gray-300 p-3 rounded-lg bg-gray-800/50 whitespace-pre-wrap">
             {trade.comment}
           </p>
         </div>
@@ -168,14 +168,14 @@ export function TradeDetail({ trade, onEdit, onDelete }: TradeDetailProps) {
 
       {/* Actions */}
       {(onEdit || onDelete) && (
-        <div className="flex gap-3 pt-4 border-t border-gray-700">
+        <div className="flex gap-2 pt-3 border-t border-gray-700">
           {onEdit && (
-            <button onClick={onEdit} className="btn-secondary flex-1">
+            <button onClick={onEdit} className="btn-secondary flex-1 h-10 text-sm">
               Edit Trade
             </button>
           )}
           {onDelete && (
-            <button onClick={onDelete} className="btn-danger flex-1">
+            <button onClick={onDelete} className="btn-danger flex-1 h-10 text-sm">
               Delete Trade
             </button>
           )}
