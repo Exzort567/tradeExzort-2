@@ -32,6 +32,38 @@ export function getLastDailyResetTime(): Date {
 }
 
 /**
+ * Get debug info about daily reset time (for troubleshooting)
+ */
+export function getResetTimeDebugInfo(): {
+  currentTime: string;
+  philippineTime: string;
+  lastResetTime: string;
+  nextResetTime: string;
+} {
+  const now = new Date();
+  const philippineNow = toZonedTime(now, PHILIPPINE_TIMEZONE);
+  const lastReset = getLastDailyResetTime();
+  
+  // Calculate next reset (5am tomorrow if after 5am today, or 5am today if before 5am)
+  let nextReset = set(philippineNow, {
+    hours: 5,
+    minutes: 0,
+    seconds: 0,
+    milliseconds: 0,
+  });
+  if (philippineNow.getHours() >= 5) {
+    nextReset = new Date(nextReset.getTime() + 24 * 60 * 60 * 1000);
+  }
+  
+  return {
+    currentTime: now.toISOString(),
+    philippineTime: philippineNow.toISOString(),
+    lastResetTime: lastReset.toISOString(),
+    nextResetTime: fromZonedTime(nextReset, PHILIPPINE_TIMEZONE).toISOString(),
+  };
+}
+
+/**
  * Calculate daily loss from trades since last reset
  */
 export function calculateDailyLoss(trades: Trade[], lastResetDate: string): number {

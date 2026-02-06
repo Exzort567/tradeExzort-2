@@ -291,3 +291,29 @@ export async function importAccounts(
   
   return importedCount;
 }
+
+/**
+ * Fix all funded/challenge accounts to have the correct daily loss reset date
+ * This is a utility function to update existing accounts that may have incorrect reset dates
+ */
+export async function fixAllAccountResetDates(userId: string): Promise<number> {
+  const db = await getDB();
+  const accounts = await getAccounts(userId);
+  const lastResetTime = getLastDailyResetTime().toISOString();
+  let updatedCount = 0;
+  
+  for (const account of accounts) {
+    if (account.accountType === 'funded' || account.accountType === 'challenge') {
+      const updatedAccount = {
+        ...account,
+        dailyLossResetDate: lastResetTime,
+        updatedAt: new Date().toISOString(),
+      } as FundedAccount | ChallengeAccount;
+      
+      await db.put('accounts', updatedAccount);
+      updatedCount++;
+    }
+  }
+  
+  return updatedCount;
+}
