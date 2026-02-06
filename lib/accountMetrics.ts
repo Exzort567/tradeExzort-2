@@ -72,6 +72,51 @@ export function calculateMaxLoss(startingBalance: number, totalPnL: number): num
 }
 
 /**
+ * Calculate consistency metrics
+ * Consistency % = (Best day profit ÷ Total net profits) × 100
+ * 
+ * Returns:
+ * - bestDayProfit: Highest single day profit
+ * - consistencyPercentage: (Best day ÷ Total profits) × 100
+ */
+export function calculateConsistency(trades: Trade[]): {
+  bestDayProfit: number;
+  consistencyPercentage: number;
+} {
+  if (trades.length === 0) {
+    return { bestDayProfit: 0, consistencyPercentage: 0 };
+  }
+
+  // Group trades by date and calculate daily PnL
+  const dailyPnL = new Map<string, number>();
+  
+  trades.forEach(trade => {
+    const tradeDate = startOfDay(parseISO(trade.tradeDate)).toISOString();
+    const currentDayPnL = dailyPnL.get(tradeDate) || 0;
+    dailyPnL.set(tradeDate, currentDayPnL + trade.pnl);
+  });
+
+  // Find best day (highest profit day)
+  const dailyPnLValues = Array.from(dailyPnL.values());
+  const bestDayProfit = Math.max(...dailyPnLValues, 0);
+
+  // Calculate total net profits
+  const totalPnL = trades.reduce((sum, t) => sum + t.pnl, 0);
+
+  // Calculate consistency percentage
+  // Only calculate if there are profits, otherwise consistency is 0
+  let consistencyPercentage = 0;
+  if (totalPnL > 0 && bestDayProfit > 0) {
+    consistencyPercentage = (bestDayProfit / totalPnL) * 100;
+  }
+
+  return {
+    bestDayProfit,
+    consistencyPercentage,
+  };
+}
+
+/**
  * Calculate account metrics for dashboard display
  */
 export function calculateAccountMetrics(
@@ -126,6 +171,25 @@ export function calculateAccountMetrics(
   const isViolatingDailyLoss = dailyLoss > maxDailyLossLimit;
   const isViolatingMaxDrawdown = currentDrawdown > maxDrawdownLimit;
 
+  // Calculate consistency metrics if account has consistency rule
+  const consistencyRule = fundedOrChallengeAccount.consistency;
+  let consistencyData: {
+    consistencyPercentage?: number;
+    bestDayProfit?: number;
+    consistencyLimit?: number;
+    isViolatingConsistency?: boolean;
+  } = {};
+
+  if (consistencyRule && consistencyRule > 0) {
+    const { bestDayProfit, consistencyPercentage } = calculateConsistency(accountTrades);
+    consistencyData = {
+      bestDayProfit,
+      consistencyPercentage,
+      consistencyLimit: consistencyRule,
+      isViolatingConsistency: consistencyPercentage > consistencyRule,
+    };
+  }
+
   const metrics: AccountMetrics = {
     currentBalance,
     startingBalance: initialBalance,
@@ -138,6 +202,7 @@ export function calculateAccountMetrics(
     maxDrawdownPercentage,
     isViolatingDailyLoss,
     isViolatingMaxDrawdown,
+    ...consistencyData,
   };
 
   // For challenge accounts, add profit target

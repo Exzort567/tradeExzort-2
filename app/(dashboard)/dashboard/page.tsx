@@ -203,6 +203,29 @@ export default function DashboardPage() {
               trend={accountMetrics.isViolatingMaxDrawdown ? 'down' : undefined}
             />
           )}
+
+          {/* Funded/Challenge - Consistency Rule */}
+          {(selectedAccount.accountType === 'funded' || selectedAccount.accountType === 'challenge') && 
+           accountMetrics.consistencyLimit && accountMetrics.consistencyLimit > 0 && (
+            <StatCard
+              label="Consistency"
+              value={`${accountMetrics.consistencyPercentage?.toFixed(1) || '0.0'}%`}
+              subtitle={`Limit: ${accountMetrics.consistencyLimit}% | Best Day: ${formatCurrency(accountMetrics.bestDayProfit || 0)}`}
+              icon={
+                accountMetrics.isViolatingConsistency ? (
+                  <AlertCircle className="text-red-400" size={24} />
+                ) : (
+                  <Award className="text-purple-400" size={24} />
+                )
+              }
+              iconBg={
+                accountMetrics.isViolatingConsistency
+                  ? 'bg-red-400/10'
+                  : 'bg-purple-400/10'
+              }
+              trend={accountMetrics.isViolatingConsistency ? 'down' : 'up'}
+            />
+          )}
         </div>
       )}
 

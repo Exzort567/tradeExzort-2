@@ -137,6 +137,11 @@ export interface AccountMetrics {
   maxDrawdownPercentage: number;
   isViolatingDailyLoss: boolean;
   isViolatingMaxDrawdown: boolean;
+  // Consistency metrics
+  consistencyPercentage?: number; // (Best day ÷ Total profits) × 100
+  bestDayProfit?: number; // Highest single day profit
+  consistencyLimit?: number; // Max allowed consistency %
+  isViolatingConsistency?: boolean; // True if consistency % exceeds limit
 }
 
 // Chart data types
