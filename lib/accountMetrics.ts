@@ -152,9 +152,9 @@ export function calculateAccountMetrics(
   const fundedOrChallengeAccount = account as FundedAccount | ChallengeAccount;
   const initialBalance = fundedOrChallengeAccount.initialBalance || startingBalance;
   
-  // Calculate daily loss
-  const lastResetDate = fundedOrChallengeAccount.dailyLossResetDate || account.createdAt;
-  const dailyLoss = calculateDailyLoss(accountTrades, lastResetDate);
+  // Calculate daily loss using the last 5am Philippine time reset
+  const lastResetTime = getLastDailyResetTime();
+  const dailyLoss = calculateDailyLoss(accountTrades, lastResetTime.toISOString());
   
   // Calculate current drawdown (total loss from peak)
   const currentDrawdown = calculateMaxLoss(initialBalance, totalPnL);

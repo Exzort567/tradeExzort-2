@@ -5,6 +5,7 @@
 import { openDB, DBSchema, IDBPDatabase } from 'idb';
 import { TradingAccount, AccountFormData, ChallengeAccount, FundedAccount, PersonalAccount } from '@/types';
 import { v4 as uuidv4 } from 'uuid';
+import { getLastDailyResetTime } from '@/lib/accountMetrics';
 
 // Database schema
 interface AccountsDB extends DBSchema {
@@ -56,6 +57,7 @@ export async function saveAccount(
 ): Promise<TradingAccount> {
   const db = await getDB();
   const now = new Date().toISOString();
+  const lastResetTime = getLastDailyResetTime().toISOString();
   const baseAccount = {
     id: uuidv4(),
     userId,
@@ -79,7 +81,7 @@ export async function saveAccount(
       initialBalance: accountData.balance,
       currentBalance: accountData.balance,
       dailyLoss: 0,
-      dailyLossResetDate: now,
+      dailyLossResetDate: lastResetTime,
     } as ChallengeAccount;
   } else if (accountData.accountType === 'funded') {
     account = {
@@ -92,7 +94,7 @@ export async function saveAccount(
       initialBalance: accountData.balance,
       currentBalance: accountData.balance,
       dailyLoss: 0,
-      dailyLossResetDate: now,
+      dailyLossResetDate: lastResetTime,
     } as FundedAccount;
   } else {
     account = {
@@ -207,6 +209,35 @@ export async function updateAccountBalance(
   newBalance: number
 ): Promise<TradingAccount | null> {
   return updateAccount(accountId, userId, { balance: newBalance });
+}
+
+/**
+ * Update daily loss reset date for funded/challenge accounts
+ */
+export async function updateDailyLossResetDate(
+  accountId: string,
+  userId: string
+): Promise<TradingAccount | null> {
+  const db = await getDB();
+  const account = await db.get('accounts', accountId);
+
+  if (!account || account.userId !== userId) {
+    return null;
+  }
+
+  if (account.accountType === 'funded' || account.accountType === 'challenge') {
+    const lastResetTime = getLastDailyResetTime().toISOString();
+    const updatedAccount = {
+      ...account,
+      dailyLossResetDate: lastResetTime,
+      updatedAt: new Date().toISOString(),
+    } as FundedAccount | ChallengeAccount;
+
+    await db.put('accounts', updatedAccount);
+    return updatedAccount;
+  }
+
+  return account;
 }
 
 /**
