@@ -76,6 +76,10 @@ export async function saveAccount(
       maxDrawdown: accountData.maxDrawdown || 0,
       profitTarget: accountData.profitTarget || 0,
       consistency: accountData.consistency,
+      initialBalance: accountData.balance,
+      currentBalance: accountData.balance,
+      dailyLoss: 0,
+      dailyLossResetDate: now,
     } as ChallengeAccount;
   } else if (accountData.accountType === 'funded') {
     account = {
@@ -85,11 +89,16 @@ export async function saveAccount(
       maxDailyDrawdown: accountData.maxDailyDrawdown || 0,
       maxDrawdown: accountData.maxDrawdown || 0,
       consistency: accountData.consistency,
+      initialBalance: accountData.balance,
+      currentBalance: accountData.balance,
+      dailyLoss: 0,
+      dailyLossResetDate: now,
     } as FundedAccount;
   } else {
     account = {
       ...baseAccount,
       accountType: 'personal',
+      currentBalance: accountData.balance,
     } as PersonalAccount;
   }
 

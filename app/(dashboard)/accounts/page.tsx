@@ -4,8 +4,11 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useAuth } from '@/contexts/AuthContext';
 import { useAccountContext } from '@/contexts/AccountContext';
+import { useTrades } from '@/hooks/useTrades';
+import { useAllAccountsMetrics } from '@/hooks/useAccountMetrics';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { AccountForm } from '@/components/accounts/AccountForm';
 import { Modal } from '@/components/ui/Modal';
@@ -22,16 +25,49 @@ import {
   TrendingDown,
   Target,
   AlertTriangle,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 
 export default function AccountsPage() {
+  const { user } = useAuth();
   const { accounts, loading, addAccount, editAccount, deleteAccount } = useAccountContext();
+  const { trades, loading: tradesLoading } = useTrades(user?.id || null, null); // Get all trades
+  const accountsMetrics = useAllAccountsMetrics(accounts, trades);
 
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [selectedAccount, setSelectedAccount] = useState<TradingAccount | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [hiddenBalances, setHiddenBalances] = useState<Set<string>>(new Set());
+  
+  // Load balance visibility preferences from localStorage
+  useEffect(() => {
+    const saved = localStorage.getItem('hidden-account-balances');
+    if (saved) {
+      try {
+        const hiddenIds = JSON.parse(saved);
+        setHiddenBalances(new Set(hiddenIds));
+      } catch (e) {
+        // Invalid data, ignore
+      }
+    }
+  }, []);
+  
+  // Toggle balance visibility for a specific account
+  const toggleAccountBalance = (accountId: string) => {
+    setHiddenBalances(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(accountId)) {
+        newSet.delete(accountId);
+      } else {
+        newSet.add(accountId);
+      }
+      localStorage.setItem('hidden-account-balances', JSON.stringify([...newSet]));
+      return newSet;
+    });
+  };
 
   const handleCreate = async (data: AccountFormData) => {
     setIsSubmitting(true);
@@ -112,7 +148,8 @@ export default function AccountsPage() {
     }
   };
 
-  const formatCurrency = (amount: number) => {
+  const formatCurrency = (amount: number, accountId: string) => {
+    if (hiddenBalances.has(accountId)) return '••••••';
     return new Intl.NumberFormat('en-US', {
       style: 'currency',
       currency: 'USD',
@@ -121,7 +158,7 @@ export default function AccountsPage() {
     }).format(amount);
   };
 
-  if (loading) {
+  if (loading || tradesLoading) {
     return (
       <div className="flex items-center justify-center min-h-[50vh]">
         <LoadingSpinner size="lg" />
@@ -151,7 +188,13 @@ export default function AccountsPage() {
       {/* Accounts Grid */}
       {accounts.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {accounts.map((account) => (
+          {accounts.map((account) => {
+            const metrics = accountsMetrics.get(account.id);
+            const currentBalance = metrics?.currentBalance ?? account.balance;
+            const totalPnL = metrics?.totalPnL ?? 0;
+            const isBalanceHidden = hiddenBalances.has(account.id);
+            
+            return (
             <div
               key={account.id}
               className="bg-slate-900/60 backdrop-blur-xl border border-slate-800 rounded-2xl p-5 shadow-xl hover:border-slate-700 transition-all"
@@ -171,6 +214,13 @@ export default function AccountsPage() {
                 </div>
                 <div className="flex gap-1">
                   <button
+                    onClick={() => toggleAccountBalance(account.id)}
+                    className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors"
+                    title={isBalanceHidden ? 'Show balance' : 'Hide balance'}
+                  >
+                    {isBalanceHidden ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                  <button
                     onClick={() => openEditModal(account)}
                     className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors"
                   >
@@ -187,8 +237,18 @@ export default function AccountsPage() {
 
               {/* Balance */}
               <div className="mb-4">
-                <p className="text-xs text-slate-400 mb-1">Balance</p>
-                <p className="text-2xl font-bold text-white">{formatCurrency(account.balance)}</p>
+                <p className="text-xs text-slate-400 mb-1">Current Balance</p>
+                <p className="text-2xl font-bold text-white">{formatCurrency(currentBalance, account.id)}</p>
+                {totalPnL !== 0 && !isBalanceHidden && (
+                  <p className={`text-sm mt-1 ${totalPnL >= 0 ? 'text-green-400' : 'text-red-400'}`}>
+                    {totalPnL >= 0 ? '+' : ''}{formatCurrency(totalPnL, account.id)} P&L
+                  </p>
+                )}
+                {isBalanceHidden && totalPnL !== 0 && (
+                  <p className="text-sm mt-1 text-slate-400">
+                    ••••••
+                  </p>
+                )}
               </div>
 
               {/* Prop Firm Details */}
@@ -200,6 +260,61 @@ export default function AccountsPage() {
                       {(account as any).propFirmName}
                     </span>
                   </div>
+
+                  {/* Account Metrics */}
+                  {metrics && !isBalanceHidden && (
+                    <div className="space-y-2 mb-3">
+                      {/* Daily Loss Display */}
+                      <div className={`p-2 rounded-lg ${metrics.isViolatingDailyLoss ? 'bg-red-500/10 border border-red-500/20' : 'bg-slate-800/50'}`}>
+                        <div className="flex justify-between items-center">
+                          <span className="text-xs text-slate-400">Daily Loss</span>
+                          <span className={`text-xs font-medium ${metrics.isViolatingDailyLoss ? 'text-red-400' : 'text-slate-300'}`}>
+                            ${metrics.dailyLoss.toFixed(2)} / ${metrics.maxDailyLossLimit.toFixed(2)}
+                          </span>
+                        </div>
+                        <div className="mt-1 h-1.5 bg-slate-700 rounded-full overflow-hidden">
+                          <div 
+                            className={`h-full ${metrics.isViolatingDailyLoss ? 'bg-red-500' : 'bg-orange-400'}`}
+                            style={{ width: `${Math.min((metrics.dailyLoss / metrics.maxDailyLossLimit) * 100, 100)}%` }}
+                          />
+                        </div>
+                      </div>
+
+                      {/* Max Drawdown Display */}
+                      <div className={`p-2 rounded-lg ${metrics.isViolatingMaxDrawdown ? 'bg-red-500/10 border border-red-500/20' : 'bg-slate-800/50'}`}>
+                        <div className="flex justify-between items-center">
+                          <span className="text-xs text-slate-400">Max Drawdown</span>
+                          <span className={`text-xs font-medium ${metrics.isViolatingMaxDrawdown ? 'text-red-400' : 'text-slate-300'}`}>
+                            ${metrics.currentDrawdown.toFixed(2)} / ${metrics.maxDrawdownLimit.toFixed(2)}
+                          </span>
+                        </div>
+                        <div className="mt-1 h-1.5 bg-slate-700 rounded-full overflow-hidden">
+                          <div 
+                            className={`h-full ${metrics.isViolatingMaxDrawdown ? 'bg-red-500' : 'bg-yellow-400'}`}
+                            style={{ width: `${Math.min((metrics.currentDrawdown / metrics.maxDrawdownLimit) * 100, 100)}%` }}
+                          />
+                        </div>
+                      </div>
+
+                      {/* Challenge - Profit Target */}
+                      {account.accountType === 'challenge' && metrics.profitTarget && (
+                        <div className="p-2 rounded-lg bg-slate-800/50">
+                          <div className="flex justify-between items-center">
+                            <span className="text-xs text-slate-400">Profit Target</span>
+                            <span className="text-xs font-medium text-green-400">
+                              ${(metrics.profitProgress || 0).toFixed(2)} / ${metrics.profitTarget.toFixed(2)}
+                            </span>
+                          </div>
+                          <div className="mt-1 h-1.5 bg-slate-700 rounded-full overflow-hidden">
+                            <div 
+                              className="h-full bg-green-400"
+                              style={{ width: `${Math.min(((metrics.profitProgress || 0) / metrics.profitTarget) * 100, 100)}%` }}
+                            />
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                   <div className="grid grid-cols-2 gap-3">
                     {/* Profit Target - Only for challenge */}
@@ -253,7 +368,8 @@ export default function AccountsPage() {
                 </div>
               )}
             </div>
-          ))}
+          );
+          })}
         </div>
       ) : (
         <div className="bg-slate-900/60 backdrop-blur-xl border border-slate-800 rounded-2xl p-12 text-center shadow-2xl">

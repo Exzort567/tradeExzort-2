@@ -34,6 +34,10 @@ export interface ChallengeAccount extends BaseAccount {
   maxDrawdown: number; // percentage
   profitTarget: number; // percentage
   consistency?: number; // percentage (optional rule)
+  initialBalance: number; // starting balance for tracking
+  currentBalance: number; // real-time balance based on trades
+  dailyLoss: number; // current daily loss amount
+  dailyLossResetDate: string; // ISO date string for last reset at 5am Philippine time
 }
 
 // Funded Account - prop firm funded
@@ -43,11 +47,16 @@ export interface FundedAccount extends BaseAccount {
   maxDailyDrawdown: number; // percentage
   maxDrawdown: number; // percentage
   consistency?: number; // percentage (optional rule)
+  initialBalance: number; // starting balance for tracking
+  currentBalance: number; // real-time balance based on trades
+  dailyLoss: number; // current daily loss amount
+  dailyLossResetDate: string; // ISO date string for last reset at 5am Philippine time
 }
 
 // Personal/Live Account
 export interface PersonalAccount extends BaseAccount {
   accountType: 'personal';
+  currentBalance: number; // real-time balance based on trades
 }
 
 // Union type for all account types
@@ -111,6 +120,23 @@ export interface DashboardStats {
   riskRewardRatio: number;
   bestTrade: Trade | null;
   worstTrade: Trade | null;
+}
+
+// Account metrics for dashboard
+export interface AccountMetrics {
+  currentBalance: number;
+  startingBalance: number;
+  totalPnL: number;
+  dailyLoss: number;
+  maxDailyLossLimit: number; // calculated from maxDailyDrawdown percentage
+  maxDrawdownLimit: number; // calculated from maxDrawdown percentage  
+  currentDrawdown: number; // current total drawdown
+  profitTarget?: number; // calculated from percentage (challenge only)
+  profitProgress?: number; // current profit vs target (challenge only)
+  dailyLossPercentage: number;
+  maxDrawdownPercentage: number;
+  isViolatingDailyLoss: boolean;
+  isViolatingMaxDrawdown: boolean;
 }
 
 // Chart data types

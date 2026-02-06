@@ -8,6 +8,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useAccountContext } from '@/contexts/AccountContext';
 import { useTrades } from '@/hooks/useTrades';
 import { useAnalytics } from '@/hooks/useAnalytics';
+import { useAccountMetrics } from '@/hooks/useAccountMetrics';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { StatCard } from '@/components/ui/StatCard';
 import {
@@ -26,8 +27,13 @@ import {
   AlertTriangle,
   Percent,
   Scale,
+  Wallet,
+  Shield,
+  AlertCircle,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
-import { useRef, useEffect } from 'react';
+import { useRef, useEffect, useState } from 'react';
 import { useStaggerChildren } from '@/lib/animations';
 
 export default function DashboardPage() {
@@ -42,10 +48,31 @@ export default function DashboardPage() {
     pnlByAssetType,
     monthlyPerformance,
   } = useAnalytics(trades);
+  
+  // Calculate account metrics
+  const accountMetrics = useAccountMetrics(selectedAccount, trades);
+  
+  // Balance visibility state
+  const [showBalance, setShowBalance] = useState(true);
 
   // GSAP animation refs
   const statsGridRef = useRef<HTMLDivElement>(null);
   const chartsRef = useRef<HTMLDivElement>(null);
+  
+  // Load balance visibility preference from localStorage
+  useEffect(() => {
+    const saved = localStorage.getItem('show-balance');
+    if (saved !== null) {
+      setShowBalance(saved === 'true');
+    }
+  }, []);
+  
+  // Save balance visibility preference
+  const toggleBalanceVisibility = () => {
+    const newValue = !showBalance;
+    setShowBalance(newValue);
+    localStorage.setItem('show-balance', String(newValue));
+  };
 
   // Animate stats cards with stagger
   useStaggerChildren(statsGridRef, { delay: 0.2, stagger: 0.1 });
@@ -66,18 +93,118 @@ export default function DashboardPage() {
     return `${prefix}$${pnl.toFixed(2)}`;
   };
 
+  const formatCurrency = (amount: number) => {
+    if (!showBalance) return '••••••';
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD',
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(amount);
+  };
+
   return (
     <div className="space-y-5 animate-fadeIn max-w-7xl mx-auto p-4 md:p-6">
       {/* Page Header */}
-      <div className="mb-4">
-        <h1 className="text-2xl md:text-3xl font-bold text-white">Dashboard</h1>
-        <p className="text-slate-300 mt-1 text-sm md:text-base">
-          {selectedAccount 
-            ? `Viewing stats for ${selectedAccount.name}`
-            : 'Track your trading performance at a glance'
-          }
-        </p>
+      <div className="mb-4 flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl md:text-3xl font-bold text-white">Dashboard</h1>
+          <p className="text-slate-300 mt-1 text-sm md:text-base">
+            {selectedAccount 
+              ? `Viewing stats for ${selectedAccount.name}`
+              : 'Track your trading performance at a glance'
+            }
+          </p>
+        </div>
+        {selectedAccount && (
+          <button
+            onClick={toggleBalanceVisibility}
+            className="p-2 hover:bg-slate-800 rounded-lg transition-colors"
+            title={showBalance ? 'Hide balance' : 'Show balance'}
+          >
+            {showBalance ? (
+              <Eye className="text-slate-400 hover:text-white" size={20} />
+            ) : (
+              <EyeOff className="text-slate-400 hover:text-white" size={20} />
+            )}
+          </button>
+        )}
       </div>
+
+      {/* Account Balance & Metrics - Only show for specific account */}
+      {selectedAccount && accountMetrics && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-5 mb-5">
+          {/* Current Balance */}
+          <StatCard
+            label="Current Balance"
+            value={formatCurrency(accountMetrics.currentBalance)}
+            subtitle={`Started: ${formatCurrency(accountMetrics.startingBalance)}`}
+            icon={<Wallet className="text-blue-400" size={24} />}
+            iconBg="bg-blue-400/10"
+            trend={accountMetrics.totalPnL >= 0 ? 'up' : 'down'}
+          />
+
+          {/* Challenge Account - Profit Target */}
+          {selectedAccount.accountType === 'challenge' && accountMetrics.profitTarget && (
+            <StatCard
+              label="Profit Target"
+              value={formatCurrency(accountMetrics.profitProgress || 0)}
+              subtitle={`Goal: ${formatCurrency(accountMetrics.profitTarget)}`}
+              icon={<Target className="text-green-400" size={24} />}
+              iconBg="bg-green-400/10"
+              trend={
+                (accountMetrics.profitProgress || 0) >= accountMetrics.profitTarget
+                  ? 'up'
+                  : undefined
+              }
+            />
+          )}
+
+          {/* Funded/Challenge - Daily Loss */}
+          {(selectedAccount.accountType === 'funded' || selectedAccount.accountType === 'challenge') && (
+            <StatCard
+              label="Daily Loss"
+              value={formatCurrency(accountMetrics.dailyLoss)}
+              subtitle={`Max: ${formatCurrency(accountMetrics.maxDailyLossLimit)} (${accountMetrics.dailyLossPercentage.toFixed(1)}%)`}
+              icon={
+                accountMetrics.isViolatingDailyLoss ? (
+                  <AlertCircle className="text-red-400" size={24} />
+                ) : (
+                  <Shield className="text-orange-400" size={24} />
+                )
+              }
+              iconBg={
+                accountMetrics.isViolatingDailyLoss
+                  ? 'bg-red-400/10'
+                  : 'bg-orange-400/10'
+              }
+              trend={accountMetrics.isViolatingDailyLoss ? 'down' : undefined}
+            />
+          )}
+
+          {/* Funded/Challenge - Max Drawdown */}
+          {(selectedAccount.accountType === 'funded' || selectedAccount.accountType === 'challenge') && (
+            <StatCard
+              label="Max Drawdown"
+              value={formatCurrency(accountMetrics.currentDrawdown)}
+              subtitle={`Limit: ${formatCurrency(accountMetrics.maxDrawdownLimit)} (${accountMetrics.maxDrawdownPercentage.toFixed(1)}%)`}
+              icon={
+                accountMetrics.isViolatingMaxDrawdown ? (
+                  <AlertCircle className="text-red-500" size={24} />
+                ) : (
+                  <AlertTriangle className="text-yellow-400" size={24} />
+                )
+              }
+              iconBg={
+                accountMetrics.isViolatingMaxDrawdown
+                  ? 'bg-red-500/10'
+                  : 'bg-yellow-400/10'
+              }
+              trend={accountMetrics.isViolatingMaxDrawdown ? 'down' : undefined}
+            />
+          )}
+        </div>
+      )}
 
       {/* Stats Grid */}
       <div ref={statsGridRef} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-5">
