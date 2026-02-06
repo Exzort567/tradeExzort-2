@@ -57,10 +57,19 @@ export async function saveTrade(
   const db = await getDB();
   const now = new Date().toISOString();
 
+  // If tradeDate is date-only (YYYY-MM-DD), append current time to preserve timestamp
+  let tradeDate = tradeData.tradeDate;
+  if (tradeDate && !tradeDate.includes('T')) {
+    // Date-only string, append current time
+    const currentTime = now.split('T')[1]; // Get time portion
+    tradeDate = `${tradeDate}T${currentTime}`;
+  }
+
   const trade: Trade = {
     id: uuidv4(),
     userId,
     ...tradeData,
+    tradeDate, // Use the potentially modified tradeDate
     createdAt: now,
     updatedAt: now,
   };
@@ -84,9 +93,16 @@ export async function updateTrade(
     return null;
   }
 
+  // If tradeDate is being updated and is date-only, append current time
+  let processedData = { ...tradeData };
+  if (processedData.tradeDate && !processedData.tradeDate.includes('T')) {
+    const currentTime = new Date().toISOString().split('T')[1];
+    processedData.tradeDate = `${processedData.tradeDate}T${currentTime}`;
+  }
+
   const updatedTrade: Trade = {
     ...existingTrade,
-    ...tradeData,
+    ...processedData,
     updatedAt: new Date().toISOString(),
   };
 

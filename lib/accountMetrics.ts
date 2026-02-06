@@ -65,19 +65,43 @@ export function getResetTimeDebugInfo(): {
 
 /**
  * Calculate daily loss from trades since last reset
+ * Compares trade dates in Philippine timezone to handle date-only trade entries
  */
 export function calculateDailyLoss(trades: Trade[], lastResetDate: string): number {
   const resetTime = parseISO(lastResetDate);
+  const resetInPhilippine = toZonedTime(resetTime, PHILIPPINE_TIMEZONE);
+  const resetDate = startOfDay(resetInPhilippine);
+  
+  // Debug logging
+  console.log('🔍 Daily Loss Calculation Debug:');
+  console.log('Reset Time (UTC):', lastResetDate);
+  console.log('Reset Date (PH):', resetDate.toISOString());
+  console.log('Total Trades:', trades.length);
   
   const todayTrades = trades.filter(trade => {
-    const tradeDate = parseISO(trade.tradeDate);
-    return isAfter(tradeDate, resetTime) || tradeDate.getTime() === resetTime.getTime();
+    // Parse trade date and convert to Philippine timezone
+    const tradeDateTime = parseISO(trade.tradeDate);
+    const tradeInPhilippine = toZonedTime(tradeDateTime, PHILIPPINE_TIMEZONE);
+    const tradeDateOnly = startOfDay(tradeInPhilippine);
+    
+    // Compare dates: trade date should be on or after reset date
+    const isAfterReset = tradeDateOnly.getTime() >= resetDate.getTime();
+    
+    console.log(`${isAfterReset ? '✅' : '❌'} Trade ${trade.symbol}: ${trade.tradeDate} -> PH Date: ${tradeDateOnly.toISOString().split('T')[0]}, PnL: ${trade.pnl}`);
+    
+    return isAfterReset;
   });
   
+  console.log('Trades after reset:', todayTrades.length);
+  
   // Sum only losses for daily loss calculation
-  return todayTrades
+  const dailyLoss = todayTrades
     .filter(t => t.pnl < 0)
     .reduce((sum, t) => sum + Math.abs(t.pnl), 0);
+  
+  console.log('Daily Loss Total:', dailyLoss);
+  
+  return dailyLoss;
 }
 
 /**
