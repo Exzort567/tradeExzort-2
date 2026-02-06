@@ -1,17 +1,13 @@
 // ============================================
-// LANDING PAGE - REDIRECT TO DASHBOARD OR LOGIN
+// LANDING PAGE - TRADEEXZORT
 // ============================================
 
-import { redirect } from 'next/navigation';
+import LandingPageClient from '@/components/landing/LandingPageClient';
 import { createClient } from '@/lib/supabase/server';
 
 export default async function HomePage() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
-  if (user) {
-    redirect('/dashboard');
-  } else {
-    redirect('/login');
-  }
+  return <LandingPageClient user={user} />;
 }
