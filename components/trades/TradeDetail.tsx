@@ -6,7 +6,7 @@
 
 import { useState } from 'react';
 import { Trade } from '@/types';
-import { format, parseISO } from 'date-fns';
+import { format } from 'date-fns';
 import {
   Calendar,
   Clock,
@@ -17,6 +17,7 @@ import {
   MessageSquare,
   Image as ImageIcon,
   Wallet,
+  Heart,
 } from 'lucide-react';
 import { useAccountContext } from '@/contexts/AccountContext';
 import { ImageViewer } from '@/components/ui/ImageViewer';
@@ -99,7 +100,13 @@ export function TradeDetail({ trade, onEdit, onDelete }: TradeDetailProps) {
             <div className="min-w-0">
               <p className="text-[10px] text-gray-400">Trade Date</p>
               <p className="text-xs font-medium text-white">
-                {format(parseISO(trade.tradeDate), 'MMM dd, yyyy')}
+                {(() => {
+                  // Parse date as local date to avoid timezone issues
+                  const dateStr = trade.tradeDate.split('T')[0];
+                  const [year, month, day] = dateStr.split('-').map(Number);
+                  const localDate = new Date(year, month - 1, day);
+                  return format(localDate, 'MMM dd, yyyy');
+                })()}
               </p>
             </div>
           </div>
@@ -179,6 +186,46 @@ export function TradeDetail({ trade, onEdit, onDelete }: TradeDetailProps) {
                   className="px-2 py-1 bg-blue-500/10 border border-blue-500/30 rounded text-xs text-blue-300"
                 >
                   {confluence}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Tags */}
+        {trade.tags && trade.tags.length > 0 && (
+          <div>
+            <div className="flex items-center gap-2 mb-1">
+              <Tag className="text-gray-400" size={14} />
+              <span className="text-xs font-medium text-white">Trade Tags</span>
+            </div>
+            <div className="flex flex-wrap gap-1">
+              {trade.tags.map((tag, index) => (
+                <span
+                  key={index}
+                  className="px-2 py-1 bg-purple-500/10 border border-purple-500/30 rounded text-xs text-purple-300"
+                >
+                  {tag}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Emotions */}
+        {trade.emotions && trade.emotions.length > 0 && (
+          <div>
+            <div className="flex items-center gap-2 mb-1">
+              <Heart className="text-gray-400" size={14} />
+              <span className="text-xs font-medium text-white">Emotions</span>
+            </div>
+            <div className="flex flex-wrap gap-1">
+              {trade.emotions.map((emotion, index) => (
+                <span
+                  key={index}
+                  className="px-2 py-1 bg-green-500/10 border border-green-500/30 rounded text-xs text-green-300"
+                >
+                  {emotion}
                 </span>
               ))}
             </div>

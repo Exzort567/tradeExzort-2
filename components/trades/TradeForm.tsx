@@ -5,8 +5,8 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
-import { Trade, TradeFormData, AssetType, Session, TradingAccount } from '@/types';
-import { Upload, Image as ImageIcon, X, Wallet, Trophy, Building2, User, AlertCircle } from 'lucide-react';
+import { Trade, TradeFormData, AssetType, Session, TradingAccount, TradingEmotion } from '@/types';
+import { Upload, Image as ImageIcon, X, Wallet, Trophy, Building2, User, AlertCircle, Tag, Heart } from 'lucide-react';
 import { useAccountContext } from '@/contexts/AccountContext';
 import Link from 'next/link';
 
@@ -19,6 +19,27 @@ interface TradeFormProps {
 
 const assetTypes: AssetType[] = ['Indices', 'Commodities', 'Forex', 'Crypto'];
 const sessions: Session[] = ['Asia', 'London', 'New York'];
+
+// Trading emotions list
+const tradingEmotions: TradingEmotion[] = [
+  'Confident',
+  'Fearful',
+  'Greedy',
+  'Disciplined',
+  'Anxious',
+  'Excited',
+  'Frustrated',
+  'Patient',
+  'Impulsive',
+  'Calm',
+  'Angry',
+  'Hopeful',
+  'Overconfident',
+  'Doubtful',
+  'Revenge-seeking',
+  'Focused',
+  'Stressed',
+];
 
 export function TradeForm({
   initialData,
@@ -37,6 +58,8 @@ export function TradeForm({
     screenshot: initialData?.screenshot || '',
     screenshots: initialData?.screenshots || [],
     confluences: initialData?.confluences || [],
+    tags: initialData?.tags || [],
+    emotions: initialData?.emotions || [],
     comment: initialData?.comment || '',
     tradeDate: initialData?.tradeDate
       ? initialData.tradeDate.split('T')[0]
@@ -45,6 +68,7 @@ export function TradeForm({
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [confluenceInput, setConfluenceInput] = useState('');
+  const [tagInput, setTagInput] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Update accountId when selectedAccountId changes (only for new trades)
@@ -174,6 +198,44 @@ export function TradeForm({
       e.preventDefault();
       handleAddConfluence();
     }
+  };
+
+  const handleAddTag = () => {
+    if (!tagInput.trim()) return;
+    
+    setFormData((prev) => ({
+      ...prev,
+      tags: [...(prev.tags || []), tagInput.trim()],
+    }));
+    setTagInput('');
+  };
+
+  const handleRemoveTag = (index: number) => {
+    setFormData((prev) => ({
+      ...prev,
+      tags: (prev.tags || []).filter((_, i) => i !== index),
+    }));
+  };
+
+  const handleTagKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      handleAddTag();
+    }
+  };
+
+  const handleToggleEmotion = (emotion: TradingEmotion) => {
+    setFormData((prev) => {
+      const emotions = prev.emotions || [];
+      const isSelected = emotions.includes(emotion);
+      
+      return {
+        ...prev,
+        emotions: isSelected
+          ? emotions.filter((e) => e !== emotion)
+          : [...emotions, emotion],
+      };
+    });
   };
 
   return (
@@ -455,6 +517,89 @@ export function TradeForm({
         </div>
         <p className="text-xs text-slate-500 ml-1">
           Press Enter or click Add to add confluence factors
+        </p>
+      </div>
+
+      {/* Tags */}
+      <div className="flex flex-col gap-2">
+        <label className="flex items-center gap-2 text-sm font-medium text-slate-300 ml-1">
+          <Tag size={16} />
+          Trade Tags
+        </label>
+        
+        {/* Tags Display */}
+        {(formData.tags && formData.tags.length > 0) && (
+          <div className="flex flex-wrap gap-2 mb-2">
+            {formData.tags.map((tag, index) => (
+              <div
+                key={index}
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-purple-500/10 border border-purple-500/30 rounded-lg text-sm text-purple-300"
+              >
+                <span>{tag}</span>
+                <button
+                  type="button"
+                  onClick={() => handleRemoveTag(index)}
+                  className="hover:text-red-400 transition-colors"
+                >
+                  <X size={14} />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+        
+        {/* Tag Input */}
+        <div className="flex gap-2">
+          <input
+            type="text"
+            value={tagInput}
+            onChange={(e) => setTagInput(e.target.value)}
+            onKeyPress={handleTagKeyPress}
+            placeholder="e.g., BE (Breakeven), Hit Trail Stop, Revenge Trading"
+            className="flex-1 h-11 px-4 bg-slate-950/50 border border-slate-700 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition-all text-sm"
+          />
+          <button
+            type="button"
+            onClick={handleAddTag}
+            className="h-11 px-4 bg-purple-600 hover:bg-purple-700 text-white font-medium rounded-lg transition-colors text-sm"
+          >
+            Add Tag
+          </button>
+        </div>
+        <p className="text-xs text-slate-500 ml-1">
+          Custom tags to categorize your trades (e.g., BE, Revenge Trading, Perfect Setup)
+        </p>
+      </div>
+
+      {/* Emotions */}
+      <div className="flex flex-col gap-2">
+        <label className="flex items-center gap-2 text-sm font-medium text-slate-300 ml-1">
+          <Heart size={16} />
+          Emotions During Trade
+        </label>
+        
+        {/* Emotions Grid */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
+          {tradingEmotions.map((emotion) => {
+            const isSelected = (formData.emotions || []).includes(emotion);
+            return (
+              <button
+                key={emotion}
+                type="button"
+                onClick={() => handleToggleEmotion(emotion)}
+                className={`px-3 py-2 rounded-lg text-sm font-medium transition-all ${
+                  isSelected
+                    ? 'bg-green-500/20 border-2 border-green-500/50 text-green-300'
+                    : 'bg-slate-800/50 border-2 border-slate-700 text-slate-400 hover:border-slate-600 hover:text-slate-300'
+                }`}
+              >
+                {emotion}
+              </button>
+            );
+          })}
+        </div>
+        <p className="text-xs text-slate-500 ml-1">
+          Select multiple emotions that you felt during this trade
         </p>
       </div>
 

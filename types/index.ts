@@ -78,6 +78,26 @@ export interface AccountFormData {
 // TRADE TYPES
 // ============================================
 
+// Trading emotions that can be tracked
+export type TradingEmotion = 
+  | 'Confident'
+  | 'Fearful'
+  | 'Greedy'
+  | 'Disciplined'
+  | 'Anxious'
+  | 'Excited'
+  | 'Frustrated'
+  | 'Patient'
+  | 'Impulsive'
+  | 'Calm'
+  | 'Angry'
+  | 'Hopeful'
+  | 'Overconfident'
+  | 'Doubtful'
+  | 'Revenge-seeking'
+  | 'Focused'
+  | 'Stressed';
+
 // Trade object stored in IndexedDB
 export interface Trade {
   id: string;
@@ -90,6 +110,8 @@ export interface Trade {
   screenshot?: string; // Base64 encoded image (deprecated)
   screenshots?: string[]; // Array of base64 encoded images (max 5)
   confluences?: string[]; // Array of confluence factors
+  tags?: string[]; // Array of custom tags (e.g., "BE", "Hit Trail Stop", "Revenge trading")
+  emotions?: TradingEmotion[]; // Array of emotions during the trade
   comment?: string;
   tradeDate: string; // ISO date string
   createdAt: string;
@@ -106,6 +128,8 @@ export interface TradeFormData {
   screenshot?: string;
   screenshots?: string[];
   confluences?: string[];
+  tags?: string[];
+  emotions?: TradingEmotion[];
   comment?: string;
   tradeDate: string;
 }

@@ -344,10 +344,16 @@ export function TradesTable({
                 </td>
               </tr>
             ) : (
-              paginatedTrades.map((trade) => (
+              paginatedTrades.map((trade) => {
+                // Parse date as local date to avoid timezone issues
+                const dateStr = trade.tradeDate.split('T')[0];
+                const [year, month, day] = dateStr.split('-').map(Number);
+                const localDate = new Date(year, month - 1, day);
+                
+                return (
                 <tr key={trade.id}>
                   <td className="whitespace-nowrap">
-                    {format(parseISO(trade.tradeDate), 'MMM dd, yyyy')}
+                    {format(localDate, 'MMM dd, yyyy')}
                   </td>
                   <td className="font-semibold">{trade.symbol}</td>
                   <td>
@@ -402,7 +408,8 @@ export function TradesTable({
                     </div>
                   </td>
                 </tr>
-              ))
+                );
+              })
             )}
           </tbody>
         </table>
@@ -425,7 +432,13 @@ export function TradesTable({
                 <div>
                   <h3 className="text-lg font-bold text-white">{trade.symbol}</h3>
                   <p className="text-sm text-slate-400">
-                    {format(parseISO(trade.tradeDate), 'MMM dd, yyyy')}
+                    {(() => {
+                      // Parse date as local date to avoid timezone issues
+                      const dateStr = trade.tradeDate.split('T')[0];
+                      const [year, month, day] = dateStr.split('-').map(Number);
+                      const localDate = new Date(year, month - 1, day);
+                      return format(localDate, 'MMM dd, yyyy');
+                    })()}
                   </p>
                 </div>
                 <div

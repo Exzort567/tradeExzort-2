@@ -57,19 +57,18 @@ export async function saveTrade(
   const db = await getDB();
   const now = new Date().toISOString();
 
-  // If tradeDate is date-only (YYYY-MM-DD), append current time to preserve timestamp
+  // Ensure tradeDate is stored as date-only (YYYY-MM-DD) to avoid timezone issues
   let tradeDate = tradeData.tradeDate;
-  if (tradeDate && !tradeDate.includes('T')) {
-    // Date-only string, append current time
-    const currentTime = now.split('T')[1]; // Get time portion
-    tradeDate = `${tradeDate}T${currentTime}`;
+  if (tradeDate && tradeDate.includes('T')) {
+    // Extract just the date part if a full ISO string was provided
+    tradeDate = tradeDate.split('T')[0];
   }
 
   const trade: Trade = {
     id: uuidv4(),
     userId,
     ...tradeData,
-    tradeDate, // Use the potentially modified tradeDate
+    tradeDate, // Store as YYYY-MM-DD only
     createdAt: now,
     updatedAt: now,
   };
@@ -93,11 +92,11 @@ export async function updateTrade(
     return null;
   }
 
-  // If tradeDate is being updated and is date-only, append current time
+  // Ensure tradeDate is stored as date-only (YYYY-MM-DD) to avoid timezone issues
   let processedData = { ...tradeData };
-  if (processedData.tradeDate && !processedData.tradeDate.includes('T')) {
-    const currentTime = new Date().toISOString().split('T')[1];
-    processedData.tradeDate = `${processedData.tradeDate}T${currentTime}`;
+  if (processedData.tradeDate && processedData.tradeDate.includes('T')) {
+    // Extract just the date part if a full ISO string was provided
+    processedData.tradeDate = processedData.tradeDate.split('T')[0];
   }
 
   const updatedTrade: Trade = {

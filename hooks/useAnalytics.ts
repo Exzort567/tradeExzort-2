@@ -191,9 +191,11 @@ export function useCalendarData(trades: Trade[], year: number, month: number) {
 
     return days.map((day) => {
       const dateStr = format(day, 'yyyy-MM-dd');
-      const dayTrades = trades.filter(
-        (t) => format(parseISO(t.tradeDate), 'yyyy-MM-dd') === dateStr
-      );
+      // Compare dates as strings to avoid timezone issues
+      const dayTrades = trades.filter((t) => {
+        const tradeDate = t.tradeDate.split('T')[0]; // Extract date part only
+        return tradeDate === dateStr;
+      });
       const pnl = dayTrades.reduce((sum, t) => sum + t.pnl, 0);
 
       return {
