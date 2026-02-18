@@ -202,6 +202,34 @@ export interface CalendarDay {
   trades: Trade[];
 }
 
+// ============================================
+// DAILY PLAN TYPES
+// ============================================
+
+// A single plan item (bullet point)
+export interface PlanItem {
+  id: string;
+  text: string;
+  completed: boolean;
+}
+
+// Daily plan object stored in IndexedDB
+export interface DailyPlan {
+  id: string;
+  userId: string;
+  date: string; // YYYY-MM-DD
+  items: PlanItem[];
+  allCompleted: boolean; // true only when ALL items are checked
+  createdAt: string;
+  updatedAt: string;
+}
+
+// Form data for creating/updating daily plans
+export interface DailyPlanFormData {
+  date: string;
+  items: PlanItem[];
+}
+
 // User from Supabase auth
 export interface User {
   id: string;

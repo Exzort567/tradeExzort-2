@@ -1,0 +1,111 @@
+// ============================================
+// DAILY PLAN PAGE
+// ============================================
+
+'use client';
+
+import { useState, useCallback } from 'react';
+import { useAuth } from '@/contexts/AuthContext';
+import { useDailyPlans } from '@/hooks/useDailyPlans';
+import { DailyPlanForm } from '@/components/daily-plan/DailyPlanForm';
+import { ContributionGrid } from '@/components/daily-plan/ContributionGrid';
+import { PlanHistory } from '@/components/daily-plan/PlanHistory';
+import { PlanItem } from '@/types';
+import { ClipboardCheck } from 'lucide-react';
+
+export default function DailyPlanPage() {
+  const { user } = useAuth();
+  const {
+    plans,
+    loading,
+    savePlan,
+    getPlanByDate,
+  } = useDailyPlans(user?.id || null);
+
+  // Default to today's date
+  const today = new Date().toISOString().split('T')[0];
+  const [selectedDate, setSelectedDate] = useState(today);
+  const [saving, setSaving] = useState(false);
+
+  const selectedPlan = getPlanByDate(selectedDate);
+
+  const handleDayClick = useCallback((date: string) => {
+    setSelectedDate(date);
+  }, []);
+
+  const handleSave = useCallback(
+    async (items: PlanItem[]) => {
+      setSaving(true);
+      await savePlan({
+        date: selectedDate,
+        items,
+      });
+      setSaving(false);
+    },
+    [selectedDate, savePlan]
+  );
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-blue-500" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6 max-w-7xl mx-auto">
+      {/* Page Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-blue-500/10 ring-1 ring-blue-500/20">
+              <ClipboardCheck size={24} className="text-blue-400" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-bold text-white">Daily Plan</h1>
+              <p className="text-sm text-slate-400 mt-0.5">
+                Set your trading goals and track your discipline
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Date picker */}
+        <div>
+          <input
+            type="date"
+            value={selectedDate}
+            onChange={(e) => setSelectedDate(e.target.value)}
+            className="input-field text-sm px-4 py-2.5"
+          />
+        </div>
+      </div>
+
+      {/* Contribution Grid */}
+      <ContributionGrid
+        plans={plans}
+        onDayClick={handleDayClick}
+        selectedDate={selectedDate}
+      />
+
+      {/* Main content: Plan Form + History side by side */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Plan Form */}
+        <DailyPlanForm
+          existingPlan={selectedPlan}
+          selectedDate={selectedDate}
+          onSave={handleSave}
+          saving={saving}
+        />
+
+        {/* Plan History */}
+        <PlanHistory
+          plans={plans}
+          onDayClick={handleDayClick}
+          selectedDate={selectedDate}
+        />
+      </div>
+    </div>
+  );
+}

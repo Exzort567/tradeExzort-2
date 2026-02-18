@@ -16,6 +16,7 @@ import {
   Menu,
   X,
   Wallet,
+  ClipboardCheck,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { AccountSelector } from '@/components/accounts/AccountSelector';
@@ -24,6 +25,7 @@ import { useState } from 'react';
 const navItems = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/trades', label: 'Trades', icon: LineChart },
+  { href: '/daily-plan', label: 'Daily Plan', icon: ClipboardCheck },
   { href: '/calendar', label: 'Calendar', icon: Calendar },
   { href: '/accounts', label: 'Accounts', icon: Wallet },
   { href: '/trades/new', label: 'Add Trade', icon: Plus },
