@@ -4,8 +4,8 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
-import { Plus, Trash2, Save, CheckCircle2, Circle } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
+import { Plus, Trash2, CheckCircle2, Circle, Check } from 'lucide-react';
 import { DailyPlan, PlanItem } from '@/types';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -24,6 +24,8 @@ export function DailyPlanForm({
 }: DailyPlanFormProps) {
   const [items, setItems] = useState<PlanItem[]>([]);
   const [newItemText, setNewItemText] = useState('');
+  const [justSaved, setJustSaved] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
 
   // Load existing plan items
   useEffect(() => {
@@ -34,6 +36,13 @@ export function DailyPlanForm({
     }
   }, [existingPlan, selectedDate]);
 
+  // Auto-save helper — saves items to IndexedDB and shows feedback
+  const autoSave = (updatedItems: PlanItem[]) => {
+    onSave(updatedItems);
+    setJustSaved(true);
+    setTimeout(() => setJustSaved(false), 1500);
+  };
+
   const addItem = () => {
     if (!newItemText.trim()) return;
 
@@ -43,8 +52,10 @@ export function DailyPlanForm({
       completed: false,
     };
 
-    setItems((prev) => [...prev, newItem]);
+    const updatedItems = [...items, newItem];
+    setItems(updatedItems);
     setNewItemText('');
+    autoSave(updatedItems);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -55,26 +66,29 @@ export function DailyPlanForm({
   };
 
   const removeItem = (itemId: string) => {
-    setItems((prev) => prev.filter((item) => item.id !== itemId));
+    const updatedItems = items.filter((item) => item.id !== itemId);
+    setItems(updatedItems);
+    autoSave(updatedItems);
   };
 
   const toggleItem = (itemId: string) => {
-    setItems((prev) =>
-      prev.map((item) =>
-        item.id === itemId ? { ...item, completed: !item.completed } : item
-      )
+    const updatedItems = items.map((item) =>
+      item.id === itemId ? { ...item, completed: !item.completed } : item
     );
+    setItems(updatedItems);
+    autoSave(updatedItems);
   };
 
-  const handleSave = () => {
-    onSave(items);
-  };
+  // Scroll into view when date changes (from grid click)
+  useEffect(() => {
+    containerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }, [selectedDate]);
 
   const allChecked = items.length > 0 && items.every((item) => item.completed);
   const checkedCount = items.filter((item) => item.completed).length;
 
   return (
-    <div className="card p-6 space-y-5">
+    <div ref={containerRef} className="card p-6 space-y-5">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -88,17 +102,26 @@ export function DailyPlanForm({
             })}
           </p>
         </div>
-        {items.length > 0 && (
-          <div
-            className={`px-3 py-1.5 rounded-full text-xs font-semibold ${
-              allChecked
-                ? 'bg-emerald-500/20 text-emerald-400 ring-1 ring-emerald-500/30'
-                : 'bg-slate-700/50 text-slate-400 ring-1 ring-slate-600/30'
-            }`}
-          >
-            {checkedCount}/{items.length} completed
-          </div>
-        )}
+        <div className="flex items-center gap-2">
+          {/* Auto-save indicator */}
+          {justSaved && (
+            <div className="flex items-center gap-1 text-xs text-emerald-400 animate-fade-in">
+              <Check size={14} />
+              <span>Saved</span>
+            </div>
+          )}
+          {items.length > 0 && (
+            <div
+              className={`px-3 py-1.5 rounded-full text-xs font-semibold ${
+                allChecked
+                  ? 'bg-emerald-500/20 text-emerald-400 ring-1 ring-emerald-500/30'
+                  : 'bg-slate-700/50 text-slate-400 ring-1 ring-slate-600/30'
+              }`}
+            >
+              {checkedCount}/{items.length} completed
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Add new item */}
@@ -179,18 +202,6 @@ export function DailyPlanForm({
             Add your trading goals for the day above.
           </p>
         </div>
-      )}
-
-      {/* Save button */}
-      {items.length > 0 && (
-        <button
-          onClick={handleSave}
-          disabled={saving}
-          className="btn-primary w-full py-3 flex items-center justify-center gap-2 text-sm font-semibold disabled:opacity-50"
-        >
-          <Save size={18} />
-          {saving ? 'Saving...' : 'Save Plan'}
-        </button>
       )}
     </div>
   );
