@@ -6,10 +6,11 @@
 
 import { useState, useMemo } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { DailyPlan } from '@/types';
+import { DailyPlan, Trade } from '@/types';
 
 interface ContributionGridProps {
   plans: DailyPlan[];
+  trades?: Trade[];
   onDayClick?: (date: string) => void;
   selectedDate?: string;
 }
@@ -28,6 +29,7 @@ function formatLocalDate(y: number, m: number, d: number): string {
 
 export function ContributionGrid({
   plans,
+  trades = [],
   onDayClick,
   selectedDate,
 }: ContributionGridProps) {
@@ -57,6 +59,22 @@ export function ContributionGrid({
 
     return map;
   }, [plans]);
+
+  // Build trade PnL map by date
+  const tradePnlMap = useMemo(() => {
+    const map = new Map<string, { pnl: number; tradeCount: number }>();
+    trades.forEach((trade) => {
+      const date = trade.tradeDate.split('T')[0];
+      const existing = map.get(date);
+      if (existing) {
+        existing.pnl += trade.pnl;
+        existing.tradeCount += 1;
+      } else {
+        map.set(date, { pnl: trade.pnl, tradeCount: 1 });
+      }
+    });
+    return map;
+  }, [trades]);
 
   // Generate flat array of all cells: leading blanks + 365/366 days + trailing blanks
   const cells = useMemo(() => {
@@ -137,13 +155,18 @@ export function ContributionGrid({
       year: 'numeric',
     });
 
-    if (!data) return `${formattedDate} — No plan`;
+    const tradeData = tradePnlMap.get(date);
+    const pnlStr = tradeData
+      ? ` | PnL: ${tradeData.pnl >= 0 ? '+' : ''}$${tradeData.pnl.toFixed(2)} (${tradeData.tradeCount} trade${tradeData.tradeCount !== 1 ? 's' : ''})`
+      : '';
+
+    if (!data) return `${formattedDate} — No plan${pnlStr}`;
 
     if (data.allCompleted) {
-      return `${formattedDate} — All ${data.totalCount} items completed!`;
+      return `${formattedDate} — All ${data.totalCount} items completed!${pnlStr}`;
     }
 
-    return `${formattedDate} — ${data.completedCount}/${data.totalCount} completed`;
+    return `${formattedDate} — ${data.completedCount}/${data.totalCount} completed${pnlStr}`;
   };
 
   // Stats

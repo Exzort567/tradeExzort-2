@@ -7,9 +7,11 @@
 import { useState, useCallback } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useDailyPlans } from '@/hooks/useDailyPlans';
+import { useTrades } from '@/hooks/useTrades';
 import { DailyPlanForm } from '@/components/daily-plan/DailyPlanForm';
 import { ContributionGrid } from '@/components/daily-plan/ContributionGrid';
 import { PlanHistory } from '@/components/daily-plan/PlanHistory';
+import { DayTradeSummary } from '@/components/daily-plan/DayTradeSummary';
 import { PlanItem } from '@/types';
 import { ClipboardCheck } from 'lucide-react';
 
@@ -21,6 +23,7 @@ export default function DailyPlanPage() {
     savePlan,
     getPlanByDate,
   } = useDailyPlans(user?.id || null);
+  const { allTrades, loading: tradesLoading } = useTrades(user?.id || null);
 
   // Default to today's date
   const today = new Date().toISOString().split('T')[0];
@@ -85,8 +88,16 @@ export default function DailyPlanPage() {
       {/* Contribution Grid */}
       <ContributionGrid
         plans={plans}
+        trades={allTrades}
         onDayClick={handleDayClick}
         selectedDate={selectedDate}
+      />
+
+      {/* Day Trade Summary - shows trades + PnL for selected day */}
+      <DayTradeSummary
+        date={selectedDate}
+        trades={allTrades}
+        plan={selectedPlan}
       />
 
       {/* Main content: Plan Form + History side by side */}
