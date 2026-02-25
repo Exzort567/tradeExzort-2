@@ -110,13 +110,13 @@ export function PnLCalendar({
       </div>
 
       {/* Calendar Grid */}
-      <div className="glass-card p-3 sm:p-4">
+      <div className="glass-card p-3 sm:p-5">
         {/* Weekday Headers */}
         <div className="calendar-grid mb-1">
           {WEEKDAYS.map((day) => (
             <div
               key={day}
-              className="text-center text-[11px] font-semibold text-slate-500 py-1 uppercase tracking-wider"
+              className="text-center text-[11px] font-semibold text-slate-500 py-1.5 uppercase tracking-wider"
             >
               {day}
             </div>
@@ -127,7 +127,7 @@ export function PnLCalendar({
         <div className="calendar-grid">
           {/* Empty cells for days before month starts */}
           {Array.from({ length: startingDayOfWeek }).map((_, i) => (
-            <div key={`empty-${i}`} className="calendar-day no-trades opacity-20" />
+            <div key={`empty-${i}`} className="calendar-day no-trades opacity-30" />
           ))}
 
           {/* Actual calendar days */}
@@ -154,26 +154,31 @@ export function PnLCalendar({
                   isTodayDate ? 'ring-2 ring-blue-500 ring-offset-1 ring-offset-slate-900' : ''
                 }`}
               >
+                {/* Day number - top left */}
                 <span
-                  className={`text-xs leading-none ${
-                    isTodayDate ? 'font-bold text-blue-400' : ''
+                  className={`text-[11px] leading-none font-medium ${
+                    isTodayDate
+                      ? 'text-blue-400 font-bold'
+                      : hasTrades
+                      ? 'text-slate-300'
+                      : 'text-slate-500'
                   }`}
                 >
                   {format(dayDate, 'd')}
                 </span>
                 {hasTrades && (
-                  <>
+                  <div className="mt-auto w-full">
                     <span
-                      className={`text-[10px] font-bold leading-none mt-0.5 ${
-                        isProfit ? 'pnl-positive' : isLoss ? 'pnl-negative' : ''
+                      className={`text-sm font-bold block ${
+                        isProfit ? 'text-emerald-400' : isLoss ? 'text-red-400' : 'text-slate-400'
                       }`}
                     >
                       {formatPnL(day.pnl)}
                     </span>
-                    <span className="text-[8px] text-slate-500 leading-none mt-0.5">
-                      {day.trades.length}{day.trades.length > 1 ? ' trades' : ' trade'}
+                    <span className="text-[10px] text-slate-500 block mt-0.5">
+                      {day.trades.length} {day.trades.length > 1 ? 'Trades' : 'Trade'}
                     </span>
-                  </>
+                  </div>
                 )}
               </div>
             );
@@ -182,17 +187,17 @@ export function PnLCalendar({
       </div>
 
       {/* Legend */}
-      <div className="flex items-center justify-center gap-5 text-xs text-slate-500">
-        <div className="flex items-center gap-1.5">
-          <div className="w-3 h-3 rounded-sm" style={{ background: 'rgba(34,197,94,0.15)', border: '1px solid rgba(34,197,94,0.4)' }} />
+      <div className="flex items-center justify-center gap-6 text-xs text-slate-500">
+        <div className="flex items-center gap-2">
+          <div className="w-3.5 h-3.5 rounded" style={{ background: 'linear-gradient(135deg, rgba(34,197,94,0.18), rgba(34,197,94,0.06))', border: '1px solid rgba(34,197,94,0.3)' }} />
           <span>Profit</span>
         </div>
-        <div className="flex items-center gap-1.5">
-          <div className="w-3 h-3 rounded-sm" style={{ background: 'rgba(239,68,68,0.15)', border: '1px solid rgba(239,68,68,0.4)' }} />
+        <div className="flex items-center gap-2">
+          <div className="w-3.5 h-3.5 rounded" style={{ background: 'linear-gradient(135deg, rgba(239,68,68,0.18), rgba(239,68,68,0.06))', border: '1px solid rgba(239,68,68,0.3)' }} />
           <span>Loss</span>
         </div>
-        <div className="flex items-center gap-1.5">
-          <div className="w-3 h-3 rounded-sm" style={{ background: 'rgb(30,41,59)', border: '1px solid rgb(51,65,85)' }} />
+        <div className="flex items-center gap-2">
+          <div className="w-3.5 h-3.5 rounded" style={{ background: 'rgb(22,33,52)', border: '1px solid rgb(40,55,78)' }} />
           <span>No trades</span>
         </div>
       </div>

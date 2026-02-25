@@ -504,31 +504,32 @@ textarea.input {
 .calendar-grid {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  gap: 3px;
+  gap: 4px;
 }
 
 .calendar-day {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
+  align-items: flex-start;
+  justify-content: flex-start;
   border-radius: 0.5rem;
   cursor: pointer;
   transition: all 0.2s ease;
-  padding: 6px 4px;
-  background: rgb(30, 41, 59);
-  border: 1px solid rgb(51, 65, 85);
+  padding: 8px 10px;
+  background: rgb(22, 33, 52);
+  border: 1px solid rgb(40, 55, 78);
   font-size: 0.75rem;
   font-weight: 500;
   color: rgb(226, 232, 240);
-  min-height: 0;
+  min-height: 80px;
+  position: relative;
+  overflow: hidden;
 }
 
 .calendar-day:hover {
-  transform: scale(1.04);
-  background: rgb(51, 65, 85);
   border-color: rgb(59, 130, 246);
   z-index: 1;
+  background: rgb(30, 45, 65);
 }
 
 .calendar-day.has-trades {
@@ -536,18 +537,30 @@ textarea.input {
 }
 
 .calendar-day.profit {
-  background: rgba(34, 197, 94, 0.12);
-  border: 1px solid rgba(34, 197, 94, 0.35);
+  background: linear-gradient(135deg, rgba(34, 197, 94, 0.18) 0%, rgba(34, 197, 94, 0.06) 100%);
+  border: 1px solid rgba(34, 197, 94, 0.3);
+  box-shadow: inset 0 1px 0 rgba(34, 197, 94, 0.1);
+}
+
+.calendar-day.profit:hover {
+  background: linear-gradient(135deg, rgba(34, 197, 94, 0.28) 0%, rgba(34, 197, 94, 0.10) 100%);
+  border-color: rgba(34, 197, 94, 0.5);
 }
 
 .calendar-day.loss {
-  background: rgba(239, 68, 68, 0.12);
-  border: 1px solid rgba(239, 68, 68, 0.35);
+  background: linear-gradient(135deg, rgba(239, 68, 68, 0.18) 0%, rgba(239, 68, 68, 0.06) 100%);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  box-shadow: inset 0 1px 0 rgba(239, 68, 68, 0.1);
+}
+
+.calendar-day.loss:hover {
+  background: linear-gradient(135deg, rgba(239, 68, 68, 0.28) 0%, rgba(239, 68, 68, 0.10) 100%);
+  border-color: rgba(239, 68, 68, 0.5);
 }
 
 .calendar-day.no-trades {
-  background: rgb(30, 41, 59);
-  border: 1px solid rgb(51, 65, 85);
+  background: rgb(22, 33, 52);
+  border: 1px solid rgb(40, 55, 78);
 }
 
 /* ============================================
@@ -713,8 +726,9 @@ textarea.input {
   }
 
   .calendar-day {
-    padding: 8px 4px;
-    font-size: 0.8125rem;
+    padding: 6px 8px;
+    min-height: 64px;
+    font-size: 0.75rem;
   }
   
   .stat-card {
