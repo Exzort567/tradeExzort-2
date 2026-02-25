@@ -88,6 +88,7 @@ export type TradingEmotion =
   | 'Excited'
   | 'Frustrated'
   | 'Patient'
+  | 'Impatient'
   | 'Impulsive'
   | 'Calm'
   | 'Angry'
@@ -219,6 +220,7 @@ export interface DailyPlan {
   userId: string;
   date: string; // YYYY-MM-DD
   items: PlanItem[];
+  notes?: string; // Daily notes / comments
   allCompleted: boolean; // true only when ALL items are checked
   createdAt: string;
   updatedAt: string;
@@ -228,6 +230,7 @@ export interface DailyPlan {
 export interface DailyPlanFormData {
   date: string;
   items: PlanItem[];
+  notes?: string;
 }
 
 // User from Supabase auth

@@ -6,7 +6,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { Trade, TradeFormData, AssetType, Session, TradingAccount, TradingEmotion } from '@/types';
-import { Upload, Image as ImageIcon, X, Wallet, Trophy, Building2, User, AlertCircle, Tag, Heart } from 'lucide-react';
+import { Upload, Image as ImageIcon, X, Wallet, Trophy, Building2, User, AlertCircle, Tag, Heart, ChevronDown, Pencil, Trash2 } from 'lucide-react';
 import { useAccountContext } from '@/contexts/AccountContext';
 import Link from 'next/link';
 
@@ -30,6 +30,7 @@ const tradingEmotions: TradingEmotion[] = [
   'Excited',
   'Frustrated',
   'Patient',
+  'Impatient',
   'Impulsive',
   'Calm',
   'Angry',
@@ -40,6 +41,44 @@ const tradingEmotions: TradingEmotion[] = [
   'Focused',
   'Stressed',
 ];
+
+// LocalStorage keys
+const LS_CONFLUENCES_KEY = 'trade-journal-saved-confluences';
+const LS_SYMBOLS_KEY = 'trade-journal-saved-symbols';
+const LS_TAGS_KEY = 'trade-journal-saved-tags';
+
+function getSavedConfluences(): string[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    return JSON.parse(localStorage.getItem(LS_CONFLUENCES_KEY) || '[]');
+  } catch { return []; }
+}
+
+function setSavedConfluences(items: string[]) {
+  localStorage.setItem(LS_CONFLUENCES_KEY, JSON.stringify(items));
+}
+
+function getSavedSymbols(): string[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    return JSON.parse(localStorage.getItem(LS_SYMBOLS_KEY) || '[]');
+  } catch { return []; }
+}
+
+function setSavedSymbols(items: string[]) {
+  localStorage.setItem(LS_SYMBOLS_KEY, JSON.stringify(items));
+}
+
+function getSavedTags(): string[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    return JSON.parse(localStorage.getItem(LS_TAGS_KEY) || '[]');
+  } catch { return []; }
+}
+
+function setSavedTags(items: string[]) {
+  localStorage.setItem(LS_TAGS_KEY, JSON.stringify(items));
+}
 
 export function TradeForm({
   initialData,
@@ -70,6 +109,47 @@ export function TradeForm({
   const [confluenceInput, setConfluenceInput] = useState('');
   const [tagInput, setTagInput] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Saved confluences, symbols & tags from localStorage
+  const [savedConfluences, setSavedConfluencesState] = useState<string[]>([]);
+  const [savedSymbols, setSavedSymbolsState] = useState<string[]>([]);
+  const [savedTags, setSavedTagsState] = useState<string[]>([]);
+  const [showConfluenceSuggestions, setShowConfluenceSuggestions] = useState(false);
+  const [showSymbolSuggestions, setShowSymbolSuggestions] = useState(false);
+  const [showTagSuggestions, setShowTagSuggestions] = useState(false);
+  const [editingConfluence, setEditingConfluence] = useState<{ index: number; value: string } | null>(null);
+  const [editingSymbol, setEditingSymbol] = useState<{ index: number; value: string } | null>(null);
+  const [editingTag, setEditingTag] = useState<{ index: number; value: string } | null>(null);
+  const confluenceSuggestionsRef = useRef<HTMLDivElement>(null);
+  const symbolSuggestionsRef = useRef<HTMLDivElement>(null);
+  const tagSuggestionsRef = useRef<HTMLDivElement>(null);
+
+  // Load saved items from localStorage on mount
+  useEffect(() => {
+    setSavedConfluencesState(getSavedConfluences());
+    setSavedSymbolsState(getSavedSymbols());
+    setSavedTagsState(getSavedTags());
+  }, []);
+
+  // Close dropdowns when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (confluenceSuggestionsRef.current && !confluenceSuggestionsRef.current.contains(e.target as Node)) {
+        setShowConfluenceSuggestions(false);
+        setEditingConfluence(null);
+      }
+      if (symbolSuggestionsRef.current && !symbolSuggestionsRef.current.contains(e.target as Node)) {
+        setShowSymbolSuggestions(false);
+        setEditingSymbol(null);
+      }
+      if (tagSuggestionsRef.current && !tagSuggestionsRef.current.contains(e.target as Node)) {
+        setShowTagSuggestions(false);
+        setEditingTag(null);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   // Update accountId when selectedAccountId changes (only for new trades)
   useEffect(() => {
@@ -178,12 +258,71 @@ export function TradeForm({
 
   const handleAddConfluence = () => {
     if (!confluenceInput.trim()) return;
+    const value = confluenceInput.trim();
     
     setFormData((prev) => ({
       ...prev,
-      confluences: [...(prev.confluences || []), confluenceInput.trim()],
+      confluences: [...(prev.confluences || []), value],
     }));
+    
+    // Save to localStorage if not already saved
+    if (!savedConfluences.includes(value)) {
+      const updated = [...savedConfluences, value];
+      setSavedConfluencesState(updated);
+      setSavedConfluences(updated);
+    }
+    
     setConfluenceInput('');
+    setShowConfluenceSuggestions(false);
+  };
+
+  const handleSelectSavedConfluence = (confluence: string) => {
+    if (!(formData.confluences || []).includes(confluence)) {
+      setFormData((prev) => ({
+        ...prev,
+        confluences: [...(prev.confluences || []), confluence],
+      }));
+    }
+    setShowConfluenceSuggestions(false);
+  };
+
+  const handleDeleteSavedConfluence = (index: number) => {
+    const updated = savedConfluences.filter((_, i) => i !== index);
+    setSavedConfluencesState(updated);
+    setSavedConfluences(updated);
+  };
+
+  const handleEditSavedConfluence = (index: number) => {
+    setEditingConfluence({ index, value: savedConfluences[index] });
+  };
+
+  const handleSaveEditConfluence = () => {
+    if (!editingConfluence || !editingConfluence.value.trim()) return;
+    const updated = [...savedConfluences];
+    updated[editingConfluence.index] = editingConfluence.value.trim();
+    setSavedConfluencesState(updated);
+    setSavedConfluences(updated);
+    setEditingConfluence(null);
+  };
+
+  // Symbol CRUD helpers
+  const handleDeleteSavedSymbol = (index: number) => {
+    const updated = savedSymbols.filter((_, i) => i !== index);
+    setSavedSymbolsState(updated);
+    setSavedSymbols(updated);
+  };
+
+  const handleEditSavedSymbol = (index: number) => {
+    setEditingSymbol({ index, value: savedSymbols[index] });
+  };
+
+  const handleSaveEditSymbol = () => {
+    if (!editingSymbol || !editingSymbol.value.trim()) return;
+    const updated = [...savedSymbols];
+    updated[editingSymbol.index] = editingSymbol.value.trim();
+    setSavedSymbolsState(updated);
+    setSavedSymbols(updated);
+    setEditingSymbol(null);
   };
 
   const handleRemoveConfluence = (index: number) => {
@@ -202,12 +341,51 @@ export function TradeForm({
 
   const handleAddTag = () => {
     if (!tagInput.trim()) return;
+    const value = tagInput.trim();
     
     setFormData((prev) => ({
       ...prev,
-      tags: [...(prev.tags || []), tagInput.trim()],
+      tags: [...(prev.tags || []), value],
     }));
+    
+    // Save to localStorage if not already saved
+    if (!savedTags.includes(value)) {
+      const updated = [...savedTags, value];
+      setSavedTagsState(updated);
+      setSavedTags(updated);
+    }
+    
     setTagInput('');
+    setShowTagSuggestions(false);
+  };
+
+  const handleSelectSavedTag = (tag: string) => {
+    if (!(formData.tags || []).includes(tag)) {
+      setFormData((prev) => ({
+        ...prev,
+        tags: [...(prev.tags || []), tag],
+      }));
+    }
+    setShowTagSuggestions(false);
+  };
+
+  const handleDeleteSavedTag = (index: number) => {
+    const updated = savedTags.filter((_, i) => i !== index);
+    setSavedTagsState(updated);
+    setSavedTags(updated);
+  };
+
+  const handleEditSavedTag = (index: number) => {
+    setEditingTag({ index, value: savedTags[index] });
+  };
+
+  const handleSaveEditTag = () => {
+    if (!editingTag || !editingTag.value.trim()) return;
+    const updated = [...savedTags];
+    updated[editingTag.index] = editingTag.value.trim();
+    setSavedTagsState(updated);
+    setSavedTags(updated);
+    setEditingTag(null);
   };
 
   const handleRemoveTag = (index: number) => {
@@ -298,15 +476,86 @@ export function TradeForm({
         <label className="block text-sm font-medium text-slate-300 ml-1">
           Symbol *
         </label>
-        <input
-          type="text"
-          value={formData.symbol}
-          onChange={(e) =>
-            setFormData((prev) => ({ ...prev, symbol: e.target.value.toUpperCase() }))
-          }
-          placeholder="e.g., EURUSD, NAS100, BTCUSD"
-          className={`w-full h-11 px-4 bg-slate-950/50 border ${errors.symbol ? 'border-red-500' : 'border-slate-700'} rounded-lg text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all text-sm`}
-        />
+        <div className="relative" ref={symbolSuggestionsRef}>
+          <div className="flex gap-2">
+            <input
+              type="text"
+              value={formData.symbol}
+              onChange={(e) =>
+                setFormData((prev) => ({ ...prev, symbol: e.target.value.toUpperCase() }))
+              }
+              onFocus={() => savedSymbols.length > 0 && setShowSymbolSuggestions(true)}
+              placeholder="e.g., EURUSD, NAS100, BTCUSD"
+              className={`flex-1 h-11 px-4 bg-slate-950/50 border ${errors.symbol ? 'border-red-500' : 'border-slate-700'} rounded-lg text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all text-sm`}
+            />
+            <button
+              type="button"
+              onClick={() => setShowSymbolSuggestions(!showSymbolSuggestions)}
+              className="h-11 px-3 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg text-slate-400 hover:text-white transition-colors"
+              title="Show saved symbols"
+            >
+              <ChevronDown size={16} />
+            </button>
+            {formData.symbol.trim() && !savedSymbols.includes(formData.symbol.trim()) && (
+              <button
+                type="button"
+                onClick={() => {
+                  const value = formData.symbol.trim();
+                  if (value && !savedSymbols.includes(value)) {
+                    const updated = [...savedSymbols, value];
+                    setSavedSymbolsState(updated);
+                    setSavedSymbols(updated);
+                  }
+                }}
+                className="h-11 px-3 bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/30 rounded-lg text-emerald-400 text-xs font-medium transition-colors whitespace-nowrap"
+                title="Save symbol for future use"
+              >
+                Save
+              </button>
+            )}
+          </div>
+
+          {/* Saved symbols dropdown */}
+          {showSymbolSuggestions && savedSymbols.length > 0 && (
+            <div className="absolute z-20 top-full mt-1 left-0 right-0 bg-slate-800 border border-slate-700 rounded-lg shadow-xl max-h-48 overflow-y-auto custom-scrollbar">
+              {savedSymbols.map((symbol, index) => (
+                <div key={index} className="flex items-center justify-between px-3 py-2 hover:bg-slate-700/50 group">
+                  {editingSymbol?.index === index ? (
+                    <div className="flex items-center gap-2 flex-1">
+                      <input
+                        type="text"
+                        value={editingSymbol.value}
+                        onChange={(e) => setEditingSymbol({ ...editingSymbol, value: e.target.value.toUpperCase() })}
+                        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleSaveEditSymbol(); } }}
+                        className="flex-1 h-7 px-2 bg-slate-900 border border-slate-600 rounded text-white text-sm"
+                        autoFocus
+                      />
+                      <button type="button" onClick={handleSaveEditSymbol} className="text-emerald-400 hover:text-emerald-300 text-xs font-medium">Save</button>
+                      <button type="button" onClick={() => setEditingSymbol(null)} className="text-slate-400 hover:text-slate-300 text-xs">Cancel</button>
+                    </div>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFormData((prev) => ({ ...prev, symbol }));
+                          setShowSymbolSuggestions(false);
+                        }}
+                        className="text-sm text-white hover:text-blue-300 flex-1 text-left"
+                      >
+                        {symbol}
+                      </button>
+                      <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <button type="button" onClick={() => handleEditSavedSymbol(index)} className="p-1 text-slate-400 hover:text-blue-400"><Pencil size={12} /></button>
+                        <button type="button" onClick={() => handleDeleteSavedSymbol(index)} className="p-1 text-slate-400 hover:text-red-400"><Trash2 size={12} /></button>
+                      </div>
+                    </>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
         {errors.symbol && (
           <p className="text-red-400 text-sm ml-1">{errors.symbol}</p>
         )}
@@ -497,26 +746,82 @@ export function TradeForm({
           </div>
         )}
         
-        {/* Confluence Input */}
-        <div className="flex gap-2">
-          <input
-            type="text"
-            value={confluenceInput}
-            onChange={(e) => setConfluenceInput(e.target.value)}
-            onKeyPress={handleConfluenceKeyPress}
-            placeholder="e.g., HTF support, Fibonacci 0.618, Supply zone"
-            className="flex-1 h-11 px-4 bg-slate-950/50 border border-slate-700 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all text-sm"
-          />
-          <button
-            type="button"
-            onClick={handleAddConfluence}
-            className="h-11 px-4 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors text-sm"
-          >
-            Add
-          </button>
+        {/* Confluence Input with dropdown */}
+        <div className="relative" ref={confluenceSuggestionsRef}>
+          <div className="flex gap-2">
+            <input
+              type="text"
+              value={confluenceInput}
+              onChange={(e) => setConfluenceInput(e.target.value)}
+              onKeyPress={handleConfluenceKeyPress}
+              onFocus={() => savedConfluences.length > 0 && setShowConfluenceSuggestions(true)}
+              placeholder="e.g., HTF support, Fibonacci 0.618, Supply zone"
+              className="flex-1 h-11 px-4 bg-slate-950/50 border border-slate-700 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all text-sm"
+            />
+            <button
+              type="button"
+              onClick={() => setShowConfluenceSuggestions(!showConfluenceSuggestions)}
+              className="h-11 px-3 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg text-slate-400 hover:text-white transition-colors"
+              title="Show saved confluences"
+            >
+              <ChevronDown size={16} />
+            </button>
+            <button
+              type="button"
+              onClick={handleAddConfluence}
+              className="h-11 px-4 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors text-sm"
+            >
+              Add
+            </button>
+          </div>
+          
+          {/* Saved confluences dropdown */}
+          {showConfluenceSuggestions && savedConfluences.length > 0 && (
+            <div className="absolute z-20 top-full mt-1 left-0 right-0 bg-slate-800 border border-slate-700 rounded-lg shadow-xl max-h-48 overflow-y-auto custom-scrollbar">
+              <div className="px-3 py-1.5 border-b border-slate-700">
+                <p className="text-xs text-slate-400 font-medium">Saved Confluences</p>
+              </div>
+              {savedConfluences.map((confluence, index) => {
+                const alreadyAdded = (formData.confluences || []).includes(confluence);
+                return (
+                  <div key={index} className="flex items-center justify-between px-3 py-2 hover:bg-slate-700/50 group">
+                    {editingConfluence?.index === index ? (
+                      <div className="flex items-center gap-2 flex-1">
+                        <input
+                          type="text"
+                          value={editingConfluence.value}
+                          onChange={(e) => setEditingConfluence({ ...editingConfluence, value: e.target.value })}
+                          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleSaveEditConfluence(); } }}
+                          className="flex-1 h-7 px-2 bg-slate-900 border border-slate-600 rounded text-white text-sm"
+                          autoFocus
+                        />
+                        <button type="button" onClick={handleSaveEditConfluence} className="text-emerald-400 hover:text-emerald-300 text-xs font-medium">Save</button>
+                        <button type="button" onClick={() => setEditingConfluence(null)} className="text-slate-400 hover:text-slate-300 text-xs">Cancel</button>
+                      </div>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => !alreadyAdded && handleSelectSavedConfluence(confluence)}
+                          className={`text-sm flex-1 text-left ${alreadyAdded ? 'text-slate-500 cursor-not-allowed' : 'text-white hover:text-blue-300'}`}
+                          disabled={alreadyAdded}
+                        >
+                          {confluence} {alreadyAdded && <span className="text-xs text-slate-500">(added)</span>}
+                        </button>
+                        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                          <button type="button" onClick={() => handleEditSavedConfluence(index)} className="p-1 text-slate-400 hover:text-blue-400"><Pencil size={12} /></button>
+                          <button type="button" onClick={() => handleDeleteSavedConfluence(index)} className="p-1 text-slate-400 hover:text-red-400"><Trash2 size={12} /></button>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
         <p className="text-xs text-slate-500 ml-1">
-          Press Enter or click Add to add confluence factors
+          Press Enter or click Add. Previously saved confluences appear in the dropdown.
         </p>
       </div>
 
@@ -548,26 +853,82 @@ export function TradeForm({
           </div>
         )}
         
-        {/* Tag Input */}
-        <div className="flex gap-2">
-          <input
-            type="text"
-            value={tagInput}
-            onChange={(e) => setTagInput(e.target.value)}
-            onKeyPress={handleTagKeyPress}
-            placeholder="e.g., BE (Breakeven), Hit Trail Stop, Revenge Trading"
-            className="flex-1 h-11 px-4 bg-slate-950/50 border border-slate-700 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition-all text-sm"
-          />
-          <button
-            type="button"
-            onClick={handleAddTag}
-            className="h-11 px-4 bg-purple-600 hover:bg-purple-700 text-white font-medium rounded-lg transition-colors text-sm"
-          >
-            Add Tag
-          </button>
+        {/* Tag Input with dropdown */}
+        <div className="relative" ref={tagSuggestionsRef}>
+          <div className="flex gap-2">
+            <input
+              type="text"
+              value={tagInput}
+              onChange={(e) => setTagInput(e.target.value)}
+              onKeyPress={handleTagKeyPress}
+              onFocus={() => savedTags.length > 0 && setShowTagSuggestions(true)}
+              placeholder="e.g., BE (Breakeven), Hit Trail Stop, Revenge Trading"
+              className="flex-1 h-11 px-4 bg-slate-950/50 border border-slate-700 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition-all text-sm"
+            />
+            <button
+              type="button"
+              onClick={() => setShowTagSuggestions(!showTagSuggestions)}
+              className="h-11 px-3 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg text-slate-400 hover:text-white transition-colors"
+              title="Show saved tags"
+            >
+              <ChevronDown size={16} />
+            </button>
+            <button
+              type="button"
+              onClick={handleAddTag}
+              className="h-11 px-4 bg-purple-600 hover:bg-purple-700 text-white font-medium rounded-lg transition-colors text-sm"
+            >
+              Add Tag
+            </button>
+          </div>
+          
+          {/* Saved tags dropdown */}
+          {showTagSuggestions && savedTags.length > 0 && (
+            <div className="absolute z-20 top-full mt-1 left-0 right-0 bg-slate-800 border border-slate-700 rounded-lg shadow-xl max-h-48 overflow-y-auto custom-scrollbar">
+              <div className="px-3 py-1.5 border-b border-slate-700">
+                <p className="text-xs text-slate-400 font-medium">Saved Tags</p>
+              </div>
+              {savedTags.map((tag, index) => {
+                const alreadyAdded = (formData.tags || []).includes(tag);
+                return (
+                  <div key={index} className="flex items-center justify-between px-3 py-2 hover:bg-slate-700/50 group">
+                    {editingTag?.index === index ? (
+                      <div className="flex items-center gap-2 flex-1">
+                        <input
+                          type="text"
+                          value={editingTag.value}
+                          onChange={(e) => setEditingTag({ ...editingTag, value: e.target.value })}
+                          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleSaveEditTag(); } }}
+                          className="flex-1 h-7 px-2 bg-slate-900 border border-slate-600 rounded text-white text-sm"
+                          autoFocus
+                        />
+                        <button type="button" onClick={handleSaveEditTag} className="text-emerald-400 hover:text-emerald-300 text-xs font-medium">Save</button>
+                        <button type="button" onClick={() => setEditingTag(null)} className="text-slate-400 hover:text-slate-300 text-xs">Cancel</button>
+                      </div>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => !alreadyAdded && handleSelectSavedTag(tag)}
+                          className={`text-sm flex-1 text-left ${alreadyAdded ? 'text-slate-500 cursor-not-allowed' : 'text-white hover:text-purple-300'}`}
+                          disabled={alreadyAdded}
+                        >
+                          {tag} {alreadyAdded && <span className="text-xs text-slate-500">(added)</span>}
+                        </button>
+                        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                          <button type="button" onClick={() => handleEditSavedTag(index)} className="p-1 text-slate-400 hover:text-purple-400"><Pencil size={12} /></button>
+                          <button type="button" onClick={() => handleDeleteSavedTag(index)} className="p-1 text-slate-400 hover:text-red-400"><Trash2 size={12} /></button>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
         <p className="text-xs text-slate-500 ml-1">
-          Custom tags to categorize your trades (e.g., BE, Revenge Trading, Perfect Setup)
+          Press Enter or click Add Tag. Previously saved tags appear in the dropdown.
         </p>
       </div>
 

@@ -62,6 +62,7 @@ export async function saveDailyPlan(
     const updatedPlan: DailyPlan = {
       ...existing,
       items: planData.items,
+      notes: planData.notes ?? existing.notes,
       allCompleted: planData.items.length > 0 && planData.items.every((item) => item.completed),
       updatedAt: now,
     };
@@ -75,6 +76,7 @@ export async function saveDailyPlan(
     userId,
     date: planData.date,
     items: planData.items,
+    notes: planData.notes || '',
     allCompleted: planData.items.length > 0 && planData.items.every((item) => item.completed),
     createdAt: now,
     updatedAt: now,

@@ -17,10 +17,12 @@ import {
   X,
   Wallet,
   ClipboardCheck,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { AccountSelector } from '@/components/accounts/AccountSelector';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 const navItems = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -33,13 +35,23 @@ const navItems = [
 
 export function Sidebar() {
   const pathname = usePathname();
-  const router = useRouter(); // Use useRouter for navigation
+  const router = useRouter();
   const { user, signOut } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState(() => {
+    if (typeof window !== 'undefined') {
+      return localStorage.getItem('sidebar-collapsed') === 'true';
+    }
+    return false;
+  });
+
+  useEffect(() => {
+    localStorage.setItem('sidebar-collapsed', String(isCollapsed));
+  }, [isCollapsed]);
 
   const handleSignOut = async () => {
     await signOut();
-    router.push('/login'); // Redirect to login page after sign out
+    router.push('/login');
   };
 
   return (
@@ -52,6 +64,17 @@ export function Sidebar() {
         {isOpen ? <X size={24} /> : <Menu size={24} />}
       </button>
 
+      {/* Show sidebar button when collapsed on desktop */}
+      {isCollapsed && (
+        <button
+          onClick={() => setIsCollapsed(false)}
+          className="hidden md:flex fixed top-4 left-4 z-50 p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 shadow-lg transition-all"
+          title="Show sidebar"
+        >
+          <PanelLeftOpen size={20} />
+        </button>
+      )}
+
       {/* Mobile overlay */}
       {isOpen && (
         <div
@@ -62,23 +85,31 @@ export function Sidebar() {
 
       {/* Sidebar */}
       <aside
-        className={`fixed md:sticky top-0 left-0 w-64 h-screen z-[45] transition-transform duration-300 bg-slate-900 border-r border-slate-700 ${
+        className={`fixed md:sticky top-0 left-0 h-screen z-[45] transition-all duration-300 bg-slate-900 border-r border-slate-700 ${
           isOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
-        }`}
+        } ${isCollapsed ? 'md:hidden' : 'w-64'}`}
         style={{ 
           backgroundColor: 'rgb(15, 23, 42)',
           borderRight: '1px solid rgb(51, 65, 85)'
         }}
       >
         <div className="flex flex-col h-full p-4">
-          {/* Logo */}
-          <div className="flex flex-col items-center px-4 py-6 mb-4">
+          {/* Logo + Collapse button */}
+          <div className="flex flex-col items-center px-4 py-6 mb-4 relative">
             <h1 className="text-2xl font-bold text-white tracking-wider">
               TradeExzort
             </h1>
             <p className="text-xs text-slate-300 mt-1.5 tracking-wide">
               Master Your Trades
             </p>
+            {/* Desktop collapse button */}
+            <button
+              onClick={() => setIsCollapsed(true)}
+              className="hidden md:flex absolute -right-2 top-2 p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-700/50 transition-all"
+              title="Hide sidebar"
+            >
+              <PanelLeftClose size={18} />
+            </button>
           </div>
 
           {/* Account Selector */}

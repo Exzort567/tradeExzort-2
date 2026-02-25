@@ -37,11 +37,12 @@ export default function DailyPlanPage() {
   }, []);
 
   const handleSave = useCallback(
-    async (items: PlanItem[]) => {
+    async (items: PlanItem[], notes?: string) => {
       setSaving(true);
       await savePlan({
         date: selectedDate,
         items,
+        notes,
       });
       setSaving(false);
     },
@@ -85,14 +86,6 @@ export default function DailyPlanPage() {
         </div>
       </div>
 
-      {/* Contribution Grid */}
-      <ContributionGrid
-        plans={plans}
-        trades={allTrades}
-        onDayClick={handleDayClick}
-        selectedDate={selectedDate}
-      />
-
       {/* Day Trade Summary - shows trades + PnL for selected day */}
       <DayTradeSummary
         date={selectedDate}
@@ -117,6 +110,24 @@ export default function DailyPlanPage() {
           selectedDate={selectedDate}
         />
       </div>
+
+      {/* Daily Notes (read-only view of selected day's notes) */}
+      {selectedPlan?.notes && (
+        <div className="card p-6 space-y-3">
+          <h3 className="text-lg font-semibold text-white">Daily Notes</h3>
+          <p className="text-sm text-slate-300 whitespace-pre-wrap bg-slate-800/50 border border-slate-700/30 rounded-lg p-4">
+            {selectedPlan.notes}
+          </p>
+        </div>
+      )}
+
+      {/* Plan Discipline - Contribution Grid */}
+      <ContributionGrid
+        plans={plans}
+        trades={allTrades}
+        onDayClick={handleDayClick}
+        selectedDate={selectedDate}
+      />
     </div>
   );
 }

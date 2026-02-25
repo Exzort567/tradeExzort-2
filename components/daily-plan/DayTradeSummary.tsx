@@ -5,7 +5,7 @@
 
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Trade, DailyPlan } from '@/types';
 import {
   TrendingUp,
@@ -18,6 +18,8 @@ import {
   ArrowDownRight,
   Minus,
 } from 'lucide-react';
+import { Modal } from '@/components/ui/Modal';
+import { TradeDetail } from '@/components/trades/TradeDetail';
 
 interface DayTradeSummaryProps {
   date: string;
@@ -26,6 +28,8 @@ interface DayTradeSummaryProps {
 }
 
 export function DayTradeSummary({ date, trades, plan }: DayTradeSummaryProps) {
+  const [selectedTrade, setSelectedTrade] = useState<Trade | null>(null);
+
   const dayTrades = useMemo(() => {
     const dateStr = date.split('T')[0];
     return trades.filter((t) => t.tradeDate.split('T')[0] === dateStr);
@@ -197,7 +201,8 @@ export function DayTradeSummary({ date, trades, plan }: DayTradeSummaryProps) {
               {dayTrades.map((trade) => (
                 <div
                   key={trade.id}
-                  className="flex items-center justify-between rounded-lg bg-slate-800/30 border border-slate-700/20 px-3 py-2.5"
+                  onClick={() => setSelectedTrade(trade)}
+                  className="flex items-center justify-between rounded-lg bg-slate-800/30 border border-slate-700/20 px-3 py-2.5 cursor-pointer hover:bg-slate-700/40 hover:border-slate-600/40 transition-all"
                 >
                   <div className="flex items-center gap-3">
                     {/* PnL indicator */}
@@ -293,6 +298,16 @@ export function DayTradeSummary({ date, trades, plan }: DayTradeSummaryProps) {
           </div>
         </div>
       )}
+
+      {/* Trade Detail Modal */}
+      <Modal
+        isOpen={!!selectedTrade}
+        onClose={() => setSelectedTrade(null)}
+        title={selectedTrade ? `${selectedTrade.symbol} Trade` : 'Trade Details'}
+        size="lg"
+      >
+        {selectedTrade && <TradeDetail trade={selectedTrade} />}
+      </Modal>
     </div>
   );
 }

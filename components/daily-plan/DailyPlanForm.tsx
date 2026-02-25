@@ -12,7 +12,7 @@ import { v4 as uuidv4 } from 'uuid';
 interface DailyPlanFormProps {
   existingPlan?: DailyPlan | null;
   selectedDate: string; // YYYY-MM-DD
-  onSave: (items: PlanItem[]) => void;
+  onSave: (items: PlanItem[], notes?: string) => void;
   saving?: boolean;
 }
 
@@ -23,6 +23,7 @@ export function DailyPlanForm({
   saving = false,
 }: DailyPlanFormProps) {
   const [items, setItems] = useState<PlanItem[]>([]);
+  const [notes, setNotes] = useState('');
   const [newItemText, setNewItemText] = useState('');
   const [justSaved, setJustSaved] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -31,14 +32,16 @@ export function DailyPlanForm({
   useEffect(() => {
     if (existingPlan) {
       setItems(existingPlan.items);
+      setNotes(existingPlan.notes || '');
     } else {
       setItems([]);
+      setNotes('');
     }
   }, [existingPlan, selectedDate]);
 
   // Auto-save helper — saves items to IndexedDB and shows feedback
-  const autoSave = (updatedItems: PlanItem[]) => {
-    onSave(updatedItems);
+  const autoSave = (updatedItems: PlanItem[], updatedNotes?: string) => {
+    onSave(updatedItems, updatedNotes ?? notes);
     setJustSaved(true);
     setTimeout(() => setJustSaved(false), 1500);
   };
@@ -203,6 +206,24 @@ export function DailyPlanForm({
           </p>
         </div>
       )}
+
+      {/* Notes / Comments */}
+      <div className="space-y-2 border-t border-slate-700/30 pt-4">
+        <label className="text-sm font-medium text-slate-300">
+          Daily Notes / Comments
+        </label>
+        <textarea
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+          onBlur={() => autoSave(items, notes)}
+          placeholder="Market observations, mental state, key levels to watch..."
+          rows={3}
+          className="w-full px-4 py-3 bg-slate-950/50 border border-slate-700 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all text-sm resize-none"
+        />
+        <p className="text-xs text-slate-500">
+          Auto-saves when you click away
+        </p>
+      </div>
     </div>
   );
 }
