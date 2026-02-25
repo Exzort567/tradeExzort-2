@@ -76,7 +76,7 @@ interface MiniStatProps {
 export function MiniStat({ label, value, color = 'text-white' }: MiniStatProps) {
   return (
     <div className="flex flex-col">
-      <span className="text-[11px] text-slate-500 font-medium uppercase tracking-wider">{label}</span>
+      <span className="text-[11px] text-blue-300/60 font-medium uppercase tracking-wider">{label}</span>
       <span className={`text-lg font-bold ${color}`}>{value}</span>
     </div>
   );

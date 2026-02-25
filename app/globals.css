@@ -74,20 +74,21 @@ body {
 }
 
 .glass-card {
-  background: rgb(16, 28, 48);
-  border: 1px solid rgba(56, 116, 210, 0.12);
+  background: linear-gradient(145deg, rgb(18, 33, 58) 0%, rgb(14, 26, 48) 100%);
+  border: 1px solid rgba(56, 136, 220, 0.18);
   border-radius: 1rem;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
   position: relative;
   overflow: hidden;
-  /* Default padding for glass cards */
   padding: 2rem;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15), inset 0 1px 0 rgba(100, 160, 255, 0.04);
 }
 
 .glass-card:hover {
-  box-shadow: 0 8px 32px rgba(58, 115, 210, 0.08), 0 0 0 1px rgba(56, 116, 210, 0.18);
-  border-color: rgba(56, 116, 210, 0.25);
-  background: rgb(20, 34, 58);
+  box-shadow: 0 8px 40px rgba(58, 130, 240, 0.15), 0 0 0 1px rgba(56, 136, 220, 0.3), inset 0 1px 0 rgba(100, 160, 255, 0.06);
+  border-color: rgba(70, 140, 230, 0.35);
+  background: linear-gradient(145deg, rgb(22, 40, 68) 0%, rgb(16, 30, 55) 100%);
+  transform: translateY(-1px);
 }
 
 /* Glass card form spacing utility */
@@ -617,13 +618,14 @@ textarea.input {
    ============================================ */
 
 .stat-card {
-  background: rgb(16, 28, 48);
-  border: 1px solid rgba(56, 116, 210, 0.12);
+  background: linear-gradient(145deg, rgb(18, 33, 58) 0%, rgb(14, 26, 48) 100%);
+  border: 1px solid rgba(56, 136, 220, 0.18);
   border-radius: 1rem;
   padding: 1.25rem 1.5rem;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
   position: relative;
   overflow: hidden;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15), inset 0 1px 0 rgba(100, 160, 255, 0.05);
 }
 
 .stat-card::before {
@@ -631,15 +633,15 @@ textarea.input {
   position: absolute;
   inset: 0;
   border-radius: 1rem;
-  background: linear-gradient(135deg, rgba(58, 115, 210, 0.04) 0%, transparent 60%);
+  background: linear-gradient(135deg, rgba(58, 135, 230, 0.06) 0%, rgba(100, 180, 255, 0.02) 40%, transparent 70%);
   pointer-events: none;
 }
 
 .stat-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 32px rgba(58, 115, 210, 0.1), 0 0 0 1px rgba(56, 116, 210, 0.2);
-  border-color: rgba(56, 116, 210, 0.3);
-  background: rgb(20, 34, 58);
+  transform: translateY(-3px);
+  box-shadow: 0 12px 40px rgba(58, 130, 240, 0.18), 0 0 0 1px rgba(70, 140, 230, 0.3), 0 0 20px rgba(58, 130, 240, 0.06);
+  border-color: rgba(70, 150, 240, 0.4);
+  background: linear-gradient(145deg, rgb(22, 40, 68) 0%, rgb(17, 32, 58) 100%);
 }
 
 .stat-card .stat-icon {
@@ -663,7 +665,7 @@ textarea.input {
 .stat-card .stat-label {
   font-size: 0.6875rem;
   font-weight: 600;
-  color: rgba(147, 174, 215, 0.7);
+  color: rgba(140, 180, 230, 0.8);
   text-transform: uppercase;
   letter-spacing: 0.8px;
 }
@@ -692,17 +694,18 @@ textarea.input {
    ============================================ */
 
 .chart-container {
-  background: rgba(16, 28, 48, 0.6);
-  border: 1px solid rgba(56, 116, 210, 0.08);
+  background: linear-gradient(160deg, rgba(18, 35, 62, 0.5) 0%, rgba(12, 24, 45, 0.5) 100%);
+  border: 1px solid rgba(56, 136, 220, 0.1);
   border-radius: 1rem;
   padding: 1.5rem;
   height: 350px;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .chart-container:hover {
-  box-shadow: 0 4px 24px rgba(58, 115, 210, 0.06);
-  border-color: rgba(56, 116, 210, 0.15);
+  box-shadow: 0 6px 30px rgba(58, 130, 240, 0.1), inset 0 1px 0 rgba(100, 160, 255, 0.04);
+  border-color: rgba(70, 140, 230, 0.25);
+  background: linear-gradient(160deg, rgba(22, 40, 68, 0.5) 0%, rgba(14, 28, 50, 0.5) 100%);
 }
 
 /* Note: Modal styles are defined earlier in this file */

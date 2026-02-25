@@ -59,18 +59,37 @@ const formatPercentage = (value: unknown, total: number) => {
   return String(num) + ' (' + percent + '%)';;
 };
 
-// Shared tooltip style
+// Shared tooltip style - vibrant blue glow
 const tooltipStyle = {
-  backgroundColor: 'rgba(16, 28, 48, 0.95)',
-  border: '1px solid rgba(56, 116, 210, 0.2)',
+  backgroundColor: 'rgba(14, 28, 52, 0.96)',
+  border: '1px solid rgba(70, 150, 240, 0.35)',
   borderRadius: '12px',
-  boxShadow: '0 8px 32px rgba(0, 0, 0, 0.4), 0 0 16px rgba(58, 115, 210, 0.08)',
-  color: '#e2e8f0',
+  boxShadow: '0 8px 40px rgba(0, 0, 0, 0.5), 0 0 20px rgba(58, 130, 240, 0.15), 0 0 40px rgba(58, 130, 240, 0.05)',
+  color: '#e8f0fc',
+  backdropFilter: 'blur(16px)',
 };
 
-const gridStroke = 'rgba(56, 116, 210, 0.06)';
-const axisStroke = 'rgba(56, 116, 210, 0.08)';
-const tickFill = '#6b8ab8';
+const gridStroke = 'rgba(70, 150, 240, 0.08)';
+const axisStroke = 'rgba(70, 150, 240, 0.12)';
+const tickFill = '#7ba8d4';
+
+// Vibrant color palette
+const COLORS = {
+  green: '#10b981',
+  greenBright: '#34d399',
+  red: '#ef4444',
+  redBright: '#f87171',
+  blue: '#3b82f6',
+  blueBright: '#60a5fa',
+  purple: '#8b5cf6',
+  purpleBright: '#a78bfa',
+  amber: '#f59e0b',
+  cyan: '#06b6d4',
+  pink: '#ec4899',
+  teal: '#14b8a6',
+  indigo: '#6366f1',
+  orange: '#f97316',
+};
 
 // ============================================
 // EQUITY CURVE CHART
@@ -90,8 +109,8 @@ export function EquityCurveChart({ data }: EquityCurveChartProps) {
   }
 
   const isPositive = data[data.length - 1]?.cumulativePnL >= 0;
-  const gradientColor = isPositive ? '#34d399' : '#f87171';
-  const lineColor = isPositive ? '#34d399' : '#f87171';
+  const lineColor = isPositive ? COLORS.green : COLORS.red;
+  const gradientColor = isPositive ? COLORS.greenBright : COLORS.redBright;
 
   return (
     <div className="chart-container">
@@ -99,7 +118,8 @@ export function EquityCurveChart({ data }: EquityCurveChartProps) {
         <AreaChart data={data} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
           <defs>
             <linearGradient id="colorPnL" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor={gradientColor} stopOpacity={0.25} />
+              <stop offset="5%" stopColor={gradientColor} stopOpacity={0.35} />
+              <stop offset="50%" stopColor={gradientColor} stopOpacity={0.12} />
               <stop offset="95%" stopColor={gradientColor} stopOpacity={0} />
             </linearGradient>
           </defs>
@@ -118,7 +138,9 @@ export function EquityCurveChart({ data }: EquityCurveChartProps) {
           />
           <Tooltip
             contentStyle={tooltipStyle}
-            itemStyle={{ color: '#e2e8f0' }}
+            cursor={{ fill: 'rgba(56, 140, 240, 0.08)' }}
+            labelStyle={{ color: '#c4d8f0' }}
+            itemStyle={{ color: '#e8f0fc' }}
             formatter={formatPnLCumulative}
           />
           <Area
@@ -128,6 +150,7 @@ export function EquityCurveChart({ data }: EquityCurveChartProps) {
             strokeWidth={2.5}
             fillOpacity={1}
             fill="url(#colorPnL)"
+            activeDot={{ r: 5, fill: lineColor, stroke: 'rgba(255,255,255,0.3)', strokeWidth: 2 }}
           />
         </AreaChart>
       </ResponsiveContainer>
@@ -154,7 +177,7 @@ export function WinLossChart({ data }: WinLossChartProps) {
     );
   }
 
-  const colors = ['#34d399', '#f87171', '#6b8ab8'];
+  const colors = [COLORS.green, COLORS.red, COLORS.blueBright];
 
   return (
     <div className="chart-container">
@@ -166,8 +189,10 @@ export function WinLossChart({ data }: WinLossChartProps) {
             cy="50%"
             innerRadius={60}
             outerRadius={100}
-            paddingAngle={5}
+            paddingAngle={4}
             dataKey="value"
+            stroke="rgba(10, 20, 40, 0.5)"
+            strokeWidth={2}
           >
             {data.map((entry, index) => {
               const cellKey = 'cell-' + index;
@@ -176,7 +201,9 @@ export function WinLossChart({ data }: WinLossChartProps) {
           </Pie>
           <Tooltip
             contentStyle={tooltipStyle}
-            itemStyle={{ color: '#e2e8f0' }}
+            cursor={{ fill: 'rgba(56, 140, 240, 0.08)' }}
+            labelStyle={{ color: '#c4d8f0' }}
+            itemStyle={{ color: '#e8f0fc' }}
             formatter={(value, name) => {
               const total = data.reduce((sum, item) => sum + item.value, 0);
               return [formatPercentage(value, total), name];
@@ -186,7 +213,7 @@ export function WinLossChart({ data }: WinLossChartProps) {
             verticalAlign="bottom"
             height={36}
             formatter={(value) => (
-              <span className="text-sm text-slate-300">{value}</span>
+              <span className="text-sm text-blue-200/80">{value}</span>
             )}
           />
         </PieChart>
@@ -218,6 +245,16 @@ export function SessionPnLChart({ data }: SessionPnLChartProps) {
     <div className="chart-container">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ top: 20, right: 30, left: 0, bottom: 5 }}>
+          <defs>
+            <linearGradient id="barGreen" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#34d399" stopOpacity={1} />
+              <stop offset="100%" stopColor="#10b981" stopOpacity={0.8} />
+            </linearGradient>
+            <linearGradient id="barRed" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#f87171" stopOpacity={1} />
+              <stop offset="100%" stopColor="#ef4444" stopOpacity={0.8} />
+            </linearGradient>
+          </defs>
           <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
           <XAxis
             dataKey="session"
@@ -233,7 +270,9 @@ export function SessionPnLChart({ data }: SessionPnLChartProps) {
           />
           <Tooltip
             contentStyle={tooltipStyle}
-            itemStyle={{ color: '#e2e8f0' }}
+            cursor={{ fill: 'rgba(56, 140, 240, 0.08)' }}
+            labelStyle={{ color: '#c4d8f0' }}
+            itemStyle={{ color: '#e8f0fc' }}
             formatter={formatPnLArray}
           />
           <Bar dataKey="pnl" radius={[8, 8, 0, 0]}>
@@ -242,7 +281,7 @@ export function SessionPnLChart({ data }: SessionPnLChartProps) {
               return (
                 <Cell
                   key={cellKey}
-                  fill={entry.pnl >= 0 ? '#34d399' : '#f87171'}
+                  fill={entry.pnl >= 0 ? 'url(#barGreen)' : 'url(#barRed)'}
                 />
               );
             })}
@@ -280,6 +319,16 @@ export function AssetTypePnLChart({ data }: AssetTypePnLChartProps) {
           layout="vertical"
           margin={{ top: 20, right: 30, left: 60, bottom: 5 }}
         >
+          <defs>
+            <linearGradient id="barGreenH" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stopColor="#10b981" stopOpacity={0.8} />
+              <stop offset="100%" stopColor="#34d399" stopOpacity={1} />
+            </linearGradient>
+            <linearGradient id="barRedH" x1="1" y1="0" x2="0" y2="0">
+              <stop offset="0%" stopColor="#ef4444" stopOpacity={0.8} />
+              <stop offset="100%" stopColor="#f87171" stopOpacity={1} />
+            </linearGradient>
+          </defs>
           <XAxis
             type="number"
             tick={{ fontSize: 11, fill: tickFill }}
@@ -296,7 +345,9 @@ export function AssetTypePnLChart({ data }: AssetTypePnLChartProps) {
           />
           <Tooltip
             contentStyle={tooltipStyle}
-            itemStyle={{ color: '#e2e8f0' }}
+            cursor={{ fill: 'rgba(56, 140, 240, 0.08)' }}
+            labelStyle={{ color: '#c4d8f0' }}
+            itemStyle={{ color: '#e8f0fc' }}
             formatter={formatPnLArray}
           />
           <Bar dataKey="pnl" radius={[0, 8, 8, 0]}>
@@ -305,7 +356,7 @@ export function AssetTypePnLChart({ data }: AssetTypePnLChartProps) {
               return (
                 <Cell
                   key={cellKey}
-                  fill={entry.pnl >= 0 ? '#34d399' : '#f87171'}
+                  fill={entry.pnl >= 0 ? 'url(#barGreenH)' : 'url(#barRedH)'}
                 />
               );
             })}
@@ -337,6 +388,16 @@ export function MonthlyPerformanceChart({ data }: MonthlyPerformanceChartProps) 
     <div className="chart-container">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ top: 20, right: 30, left: 0, bottom: 5 }}>
+          <defs>
+            <linearGradient id="barBlue" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#60a5fa" stopOpacity={1} />
+              <stop offset="100%" stopColor="#3b82f6" stopOpacity={0.8} />
+            </linearGradient>
+            <linearGradient id="barRedMonth" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#f87171" stopOpacity={1} />
+              <stop offset="100%" stopColor="#ef4444" stopOpacity={0.8} />
+            </linearGradient>
+          </defs>
           <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
           <XAxis
             dataKey="month"
@@ -352,7 +413,9 @@ export function MonthlyPerformanceChart({ data }: MonthlyPerformanceChartProps) 
           />
           <Tooltip
             contentStyle={tooltipStyle}
-            itemStyle={{ color: '#e2e8f0' }}
+            cursor={{ fill: 'rgba(56, 140, 240, 0.08)' }}
+            labelStyle={{ color: '#c4d8f0' }}
+            itemStyle={{ color: '#e8f0fc' }}
             formatter={formatPnLCumulative}
           />
           <Bar dataKey="pnl" radius={[8, 8, 0, 0]}>
@@ -361,7 +424,7 @@ export function MonthlyPerformanceChart({ data }: MonthlyPerformanceChartProps) 
               return (
                 <Cell
                   key={cellKey}
-                  fill={entry.pnl >= 0 ? '#60a5fa' : '#f87171'}
+                  fill={entry.pnl >= 0 ? 'url(#barBlue)' : 'url(#barRedMonth)'}
                 />
               );
             })}
@@ -379,6 +442,10 @@ export function MonthlyPerformanceChart({ data }: MonthlyPerformanceChartProps) 
 interface DayOfWeekChartProps {
   data: DayOfWeekData[];
 }
+
+// Vibrant multi-color palette for day of week bars
+const dayColors = [COLORS.blue, COLORS.cyan, COLORS.purple, COLORS.amber, COLORS.pink, COLORS.teal, COLORS.indigo];
+const dayColorsNeg = [COLORS.red, '#e05252', '#d94848', '#e03e3e', '#d43535', '#cc2e2e', '#c42727'];
 
 export function DayOfWeekChart({ data }: DayOfWeekChartProps) {
   const hasData = data.some((d) => d.trades > 0);
@@ -410,7 +477,9 @@ export function DayOfWeekChart({ data }: DayOfWeekChartProps) {
           />
           <Tooltip
             contentStyle={tooltipStyle}
-            itemStyle={{ color: '#e2e8f0' }}
+            cursor={{ fill: 'rgba(56, 140, 240, 0.08)' }}
+            labelStyle={{ color: '#c4d8f0' }}
+            itemStyle={{ color: '#e8f0fc' }}
             formatter={formatPnLArray}
           />
           <Bar dataKey="pnl" name="pnl" radius={[8, 8, 0, 0]}>
@@ -419,7 +488,7 @@ export function DayOfWeekChart({ data }: DayOfWeekChartProps) {
               return (
                 <Cell
                   key={cellKey}
-                  fill={entry.pnl >= 0 ? '#a78bfa' : '#f87171'}
+                  fill={entry.pnl >= 0 ? dayColors[index % dayColors.length] : dayColorsNeg[index % dayColorsNeg.length]}
                 />
               );
             })}
@@ -451,6 +520,16 @@ export function PnLDistributionChart({ data }: PnLDistributionChartProps) {
     <div className="chart-container">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ top: 20, right: 30, left: 0, bottom: 5 }}>
+          <defs>
+            <linearGradient id="distGreen" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#34d399" stopOpacity={1} />
+              <stop offset="100%" stopColor="#059669" stopOpacity={0.7} />
+            </linearGradient>
+            <linearGradient id="distRed" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#f87171" stopOpacity={1} />
+              <stop offset="100%" stopColor="#dc2626" stopOpacity={0.7} />
+            </linearGradient>
+          </defs>
           <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
           <XAxis
             dataKey="range"
@@ -470,7 +549,9 @@ export function PnLDistributionChart({ data }: PnLDistributionChartProps) {
           />
           <Tooltip
             contentStyle={tooltipStyle}
-            itemStyle={{ color: '#e2e8f0' }}
+            cursor={{ fill: 'rgba(56, 140, 240, 0.08)' }}
+            labelStyle={{ color: '#c4d8f0' }}
+            itemStyle={{ color: '#e8f0fc' }}
             formatter={(value: unknown) => {
               const num = value as number;
               const label = num === 1 ? '1 trade' : num + ' trades';
@@ -483,8 +564,7 @@ export function PnLDistributionChart({ data }: PnLDistributionChartProps) {
               return (
                 <Cell
                   key={cellKey}
-                  fill={entry.isPositive ? '#34d399' : '#f87171'}
-                  fillOpacity={0.85}
+                  fill={entry.isPositive ? 'url(#distGreen)' : 'url(#distRed)'}
                 />
               );
             })}
@@ -518,8 +598,9 @@ export function CumulativeWinRateChart({ data }: CumulativeWinRateChartProps) {
         <AreaChart data={data} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
           <defs>
             <linearGradient id="colorWinRate" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#60a5fa" stopOpacity={0.3} />
-              <stop offset="95%" stopColor="#60a5fa" stopOpacity={0} />
+              <stop offset="5%" stopColor={COLORS.cyan} stopOpacity={0.35} />
+              <stop offset="50%" stopColor={COLORS.blue} stopOpacity={0.12} />
+              <stop offset="95%" stopColor={COLORS.blue} stopOpacity={0} />
             </linearGradient>
           </defs>
           <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
@@ -539,7 +620,9 @@ export function CumulativeWinRateChart({ data }: CumulativeWinRateChartProps) {
           />
           <Tooltip
             contentStyle={tooltipStyle}
-            itemStyle={{ color: '#e2e8f0' }}
+            cursor={{ fill: 'rgba(56, 140, 240, 0.08)' }}
+            labelStyle={{ color: '#c4d8f0' }}
+            itemStyle={{ color: '#e8f0fc' }}
             formatter={(value: unknown) => {
               const num = value as number;
               return [num.toFixed(1) + '%', 'Win Rate'];
@@ -548,10 +631,10 @@ export function CumulativeWinRateChart({ data }: CumulativeWinRateChartProps) {
           <Line
             type="monotone"
             dataKey="winRate"
-            stroke="#60a5fa"
+            stroke={COLORS.cyan}
             strokeWidth={2.5}
             dot={false}
-            activeDot={{ r: 4, fill: '#60a5fa', stroke: '#1e3a5f' }}
+            activeDot={{ r: 5, fill: COLORS.cyan, stroke: 'rgba(255,255,255,0.3)', strokeWidth: 2 }}
           />
           <Area
             type="monotone"
@@ -559,11 +642,6 @@ export function CumulativeWinRateChart({ data }: CumulativeWinRateChartProps) {
             stroke="transparent"
             fillOpacity={1}
             fill="url(#colorWinRate)"
-          />
-          {/* 50% reference line */}
-          <CartesianGrid
-            horizontalPoints={[]}
-            verticalPoints={[]}
           />
         </AreaChart>
       </ResponsiveContainer>
@@ -589,18 +667,23 @@ export function EmotionPerformanceChart({ data }: EmotionPerformanceChartProps) 
   }
 
   const emotionColors: Record<string, string> = {
-    Confident: '#34d399',
-    Calm: '#60a5fa',
-    Focused: '#a78bfa',
-    Anxious: '#fbbf24',
-    Fearful: '#f97316',
-    Greedy: '#f87171',
-    Impatient: '#fb923c',
-    Frustrated: '#ef4444',
-    Neutral: '#6b8ab8',
-    Excited: '#22d3ee',
-    Hopeful: '#2dd4bf',
-    Revenge: '#dc2626',
+    Confident: COLORS.green,
+    Disciplined: COLORS.greenBright,
+    Calm: COLORS.blue,
+    'Revenge-seeking': COLORS.red,
+    Angry: COLORS.redBright,
+    Focused: COLORS.purple,
+    Anxious: COLORS.amber,
+    Fearful: COLORS.orange,
+    Greedy: '#e11d48',
+    Impatient: COLORS.orange,
+    Frustrated: COLORS.red,
+    Neutral: COLORS.blueBright,
+    Excited: COLORS.cyan,
+    Hopeful: COLORS.teal,
+    Revenge: '#be123c',
+    Stressed: '#fb7185',
+    Overconfident: COLORS.pink,
   };
 
   return (
@@ -609,7 +692,7 @@ export function EmotionPerformanceChart({ data }: EmotionPerformanceChartProps) 
         <BarChart
           data={data}
           layout="vertical"
-          margin={{ top: 10, right: 30, left: 70, bottom: 5 }}
+          margin={{ top: 10, right: 30, left: 80, bottom: 5 }}
         >
           <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} horizontal={false} />
           <XAxis
@@ -622,14 +705,16 @@ export function EmotionPerformanceChart({ data }: EmotionPerformanceChartProps) 
           <YAxis
             type="category"
             dataKey="emotion"
-            tick={{ fontSize: 11, fill: tickFill }}
+            tick={{ fontSize: 12, fill: '#c4d5ec', fontWeight: 500 }}
             tickLine={false}
             axisLine={{ stroke: axisStroke }}
-            width={65}
+            width={75}
           />
           <Tooltip
             contentStyle={tooltipStyle}
-            itemStyle={{ color: '#e2e8f0' }}
+            cursor={{ fill: 'rgba(56, 140, 240, 0.08)' }}
+            labelStyle={{ color: '#c4d8f0' }}
+            itemStyle={{ color: '#e8f0fc' }}
             formatter={(value: unknown, _name: unknown, props: { payload?: EmotionPerformanceData }) => {
               const num = value as number;
               const entry = props.payload;
@@ -640,15 +725,14 @@ export function EmotionPerformanceChart({ data }: EmotionPerformanceChartProps) 
               return [formatCurrencyFixed(num), 'PnL'];
             }}
           />
-          <Bar dataKey="pnl" radius={[0, 6, 6, 0]}>
+          <Bar dataKey="pnl" radius={[0, 8, 8, 0]}>
             {data.map((entry, index) => {
               const cellKey = 'emo-' + index;
-              const color = emotionColors[entry.emotion] || (entry.pnl >= 0 ? '#34d399' : '#f87171');
+              const color = emotionColors[entry.emotion] || (entry.pnl >= 0 ? COLORS.green : COLORS.red);
               return (
                 <Cell
                   key={cellKey}
                   fill={color}
-                  fillOpacity={0.85}
                 />
               );
             })}

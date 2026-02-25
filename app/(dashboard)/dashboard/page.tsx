@@ -134,7 +134,7 @@ export default function DashboardPage() {
           <h1 className="text-2xl md:text-3xl font-bold text-white tracking-tight">
             Dashboard
           </h1>
-          <p className="text-slate-500 mt-1 text-sm">
+          <p className="text-blue-300/60 mt-1 text-sm">
             {selectedAccount 
               ? 'Viewing stats for ' + selectedAccount.name
               : 'Track your trading performance'
@@ -148,9 +148,9 @@ export default function DashboardPage() {
             title={showBalance ? 'Hide balance' : 'Show balance'}
           >
             {showBalance ? (
-              <Eye className="text-slate-500 hover:text-slate-300" size={18} />
+              <Eye className="text-blue-300/50 hover:text-blue-200" size={18} />
             ) : (
-              <EyeOff className="text-slate-500 hover:text-slate-300" size={18} />
+              <EyeOff className="text-blue-300/50 hover:text-blue-200" size={18} />
             )}
           </button>
         )}
@@ -364,11 +364,11 @@ export default function DashboardPage() {
             <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-emerald-500 to-emerald-300 opacity-60 group-hover:opacity-100 transition-opacity" />
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-[11px] uppercase tracking-wider font-semibold text-slate-500">Best Trade</p>
+                <p className="text-[11px] uppercase tracking-wider font-semibold text-blue-300/60">Best Trade</p>
                 <p className="text-2xl font-bold text-emerald-400 mt-1">
                   {stats.bestTrade ? formatPnL(stats.bestTrade.pnl) : 'N/A'}
                 </p>
-                <p className="text-xs text-slate-500 mt-1">{stats.bestTrade?.symbol || '-'}</p>
+                <p className="text-xs text-blue-300/50 mt-1">{stats.bestTrade?.symbol || '-'}</p>
               </div>
               <div className="w-10 h-10 rounded-xl bg-emerald-400/10 flex items-center justify-center">
                 <Trophy className="text-emerald-400" size={20} />
@@ -381,11 +381,11 @@ export default function DashboardPage() {
             <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-red-500 to-red-300 opacity-60 group-hover:opacity-100 transition-opacity" />
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-[11px] uppercase tracking-wider font-semibold text-slate-500">Worst Trade</p>
+                <p className="text-[11px] uppercase tracking-wider font-semibold text-blue-300/60">Worst Trade</p>
                 <p className="text-2xl font-bold text-red-400 mt-1">
                   {stats.worstTrade ? formatPnL(stats.worstTrade.pnl) : 'N/A'}
                 </p>
-                <p className="text-xs text-slate-500 mt-1">{stats.worstTrade?.symbol || '-'}</p>
+                <p className="text-xs text-blue-300/50 mt-1">{stats.worstTrade?.symbol || '-'}</p>
               </div>
               <div className="w-10 h-10 rounded-xl bg-red-400/10 flex items-center justify-center">
                 <TrendingDown className="text-red-400" size={20} />
@@ -403,7 +403,7 @@ export default function DashboardPage() {
         <div className="glass-card p-5">
           <div className="flex items-center gap-2 mb-4">
             <Activity className="text-cyan-400" size={18} />
-            <h3 className="text-sm font-semibold text-slate-300 uppercase tracking-wider">
+            <h3 className="text-sm font-semibold text-blue-100/80 uppercase tracking-wider">
               Equity Curve
             </h3>
           </div>
@@ -415,7 +415,7 @@ export default function DashboardPage() {
           <div className="glass-card p-5">
             <div className="flex items-center gap-2 mb-4">
               <Target className="text-emerald-400" size={18} />
-              <h3 className="text-sm font-semibold text-slate-300 uppercase tracking-wider">
+              <h3 className="text-sm font-semibold text-blue-100/80 uppercase tracking-wider">
                 Win / Loss Distribution
               </h3>
             </div>
@@ -425,7 +425,7 @@ export default function DashboardPage() {
           <div className="glass-card p-5">
             <div className="flex items-center gap-2 mb-4">
               <CalendarDays className="text-violet-400" size={18} />
-              <h3 className="text-sm font-semibold text-slate-300 uppercase tracking-wider">
+              <h3 className="text-sm font-semibold text-blue-100/80 uppercase tracking-wider">
                 Day of Week Performance
               </h3>
             </div>
@@ -438,7 +438,7 @@ export default function DashboardPage() {
           <div className="glass-card p-5">
             <div className="flex items-center gap-2 mb-4">
               <Zap className="text-amber-400" size={18} />
-              <h3 className="text-sm font-semibold text-slate-300 uppercase tracking-wider">
+              <h3 className="text-sm font-semibold text-blue-100/80 uppercase tracking-wider">
                 P&L by Session
               </h3>
             </div>
@@ -448,7 +448,7 @@ export default function DashboardPage() {
           <div className="glass-card p-5">
             <div className="flex items-center gap-2 mb-4">
               <BarChart3 className="text-indigo-400" size={18} />
-              <h3 className="text-sm font-semibold text-slate-300 uppercase tracking-wider">
+              <h3 className="text-sm font-semibold text-blue-100/80 uppercase tracking-wider">
                 P&L by Asset Type
               </h3>
             </div>
@@ -461,7 +461,7 @@ export default function DashboardPage() {
           <div className="glass-card p-5">
             <div className="flex items-center gap-2 mb-4">
               <Layers className="text-teal-400" size={18} />
-              <h3 className="text-sm font-semibold text-slate-300 uppercase tracking-wider">
+              <h3 className="text-sm font-semibold text-blue-100/80 uppercase tracking-wider">
                 P&L Distribution
               </h3>
             </div>
@@ -471,7 +471,7 @@ export default function DashboardPage() {
           <div className="glass-card p-5">
             <div className="flex items-center gap-2 mb-4">
               <LineChart className="text-blue-400" size={18} />
-              <h3 className="text-sm font-semibold text-slate-300 uppercase tracking-wider">
+              <h3 className="text-sm font-semibold text-blue-100/80 uppercase tracking-wider">
                 Cumulative Win Rate
               </h3>
             </div>
@@ -483,7 +483,7 @@ export default function DashboardPage() {
         <div className="glass-card p-5">
           <div className="flex items-center gap-2 mb-4">
             <Brain className="text-pink-400" size={18} />
-            <h3 className="text-sm font-semibold text-slate-300 uppercase tracking-wider">
+            <h3 className="text-sm font-semibold text-blue-100/80 uppercase tracking-wider">
               Performance by Emotion
             </h3>
           </div>
@@ -494,7 +494,7 @@ export default function DashboardPage() {
         <div className="glass-card p-5">
           <div className="flex items-center gap-2 mb-4">
             <CalendarDays className="text-sky-400" size={18} />
-            <h3 className="text-sm font-semibold text-slate-300 uppercase tracking-wider">
+            <h3 className="text-sm font-semibold text-blue-100/80 uppercase tracking-wider">
               Monthly Performance
             </h3>
           </div>
