@@ -11,6 +11,7 @@ import {
   SessionPnLData,
   AssetTypePnLData,
   MonthlyPerformanceData,
+  DayOfWeekData,
   CalendarDay,
   Session,
   AssetType,
@@ -34,25 +35,41 @@ export function useAnalytics(trades: Trade[]) {
         riskRewardRatio: 0,
         bestTrade: null,
         worstTrade: null,
+        profitFactor: 0,
+        expectancy: 0,
+        maxConsecutiveWins: 0,
+        maxConsecutiveLosses: 0,
+        currentStreak: { type: 'none', count: 0 },
+        averagePnlPerTrade: 0,
+        totalTradingDays: 0,
+        winCount: 0,
+        lossCount: 0,
+        breakevenCount: 0,
+        grossProfit: 0,
+        grossLoss: 0,
+        largestWin: 0,
+        largestLoss: 0,
       };
     }
 
     const winningTrades = trades.filter((t) => t.pnl > 0);
     const losingTrades = trades.filter((t) => t.pnl < 0);
+    const breakevenTrades = trades.filter((t) => t.pnl === 0);
     
     const winRate = (winningTrades.length / trades.length) * 100;
     const netPnL = trades.reduce((sum, t) => sum + t.pnl, 0);
     
+    const grossProfit = winningTrades.reduce((sum, t) => sum + t.pnl, 0);
+    const grossLoss = Math.abs(losingTrades.reduce((sum, t) => sum + t.pnl, 0));
+    
     const averageWin =
       winningTrades.length > 0
-        ? winningTrades.reduce((sum, t) => sum + t.pnl, 0) / winningTrades.length
+        ? grossProfit / winningTrades.length
         : 0;
     
     const averageLoss =
       losingTrades.length > 0
-        ? Math.abs(
-            losingTrades.reduce((sum, t) => sum + t.pnl, 0) / losingTrades.length
-          )
+        ? grossLoss / losingTrades.length
         : 0;
     
     const riskRewardRatio = averageLoss > 0 ? averageWin / averageLoss : 0;
@@ -60,6 +77,53 @@ export function useAnalytics(trades: Trade[]) {
     const sortedByPnL = [...trades].sort((a, b) => b.pnl - a.pnl);
     const bestTrade = sortedByPnL[0] || null;
     const worstTrade = sortedByPnL[sortedByPnL.length - 1] || null;
+
+    // Profit Factor
+    const profitFactor = grossLoss > 0 ? grossProfit / grossLoss : grossProfit > 0 ? Infinity : 0;
+    
+    // Expectancy
+    const winProb = winningTrades.length / trades.length;
+    const lossProb = losingTrades.length / trades.length;
+    const expectancy = (winProb * averageWin) - (lossProb * averageLoss);
+    
+    // Average PnL per trade
+    const averagePnlPerTrade = netPnL / trades.length;
+
+    // Consecutive wins/losses and current streak
+    const sortedByDate = [...trades].sort(
+      (a, b) => new Date(a.tradeDate).getTime() - new Date(b.tradeDate).getTime()
+    );
+    
+    let maxConsecutiveWins = 0;
+    let maxConsecutiveLosses = 0;
+    let currentWinStreak = 0;
+    let currentLossStreak = 0;
+    
+    for (const trade of sortedByDate) {
+      if (trade.pnl > 0) {
+        currentWinStreak++;
+        currentLossStreak = 0;
+        if (currentWinStreak > maxConsecutiveWins) maxConsecutiveWins = currentWinStreak;
+      } else if (trade.pnl < 0) {
+        currentLossStreak++;
+        currentWinStreak = 0;
+        if (currentLossStreak > maxConsecutiveLosses) maxConsecutiveLosses = currentLossStreak;
+      } else {
+        currentWinStreak = 0;
+        currentLossStreak = 0;
+      }
+    }
+    
+    const currentStreak: { type: 'win' | 'loss' | 'none'; count: number } = 
+      currentWinStreak > 0 
+        ? { type: 'win', count: currentWinStreak }
+        : currentLossStreak > 0 
+        ? { type: 'loss', count: currentLossStreak }
+        : { type: 'none', count: 0 };
+
+    // Total Trading Days
+    const tradingDaysSet = new Set(trades.map((t) => t.tradeDate.split('T')[0]));
+    const totalTradingDays = tradingDaysSet.size;
 
     return {
       winRate,
@@ -70,6 +134,20 @@ export function useAnalytics(trades: Trade[]) {
       riskRewardRatio,
       bestTrade,
       worstTrade,
+      profitFactor,
+      expectancy,
+      maxConsecutiveWins,
+      maxConsecutiveLosses,
+      currentStreak,
+      averagePnlPerTrade,
+      totalTradingDays,
+      winCount: winningTrades.length,
+      lossCount: losingTrades.length,
+      breakevenCount: breakevenTrades.length,
+      grossProfit,
+      grossLoss,
+      largestWin: bestTrade?.pnl || 0,
+      largestLoss: worstTrade ? Math.abs(worstTrade.pnl) : 0,
     };
   }, [trades]);
 
@@ -169,6 +247,31 @@ export function useAnalytics(trades: Trade[]) {
     });
   }, [trades]);
 
+  // Calculate day of week performance
+  const dayOfWeekPerformance = useMemo<DayOfWeekData[]>(() => {
+    const daysOfWeek = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    const dayIndices: Record<string, number> = { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 };
+    
+    const dayStats = daysOfWeek.map((day) => ({ day, pnl: 0, trades: 0, wins: 0 }));
+    
+    for (const trade of trades) {
+      const dayAbbr = format(parseISO(trade.tradeDate), 'EEE');
+      const idx = dayIndices[dayAbbr];
+      if (idx !== undefined) {
+        dayStats[idx].pnl += trade.pnl;
+        dayStats[idx].trades++;
+        if (trade.pnl > 0) dayStats[idx].wins++;
+      }
+    }
+    
+    return dayStats.map((d) => ({
+      day: d.day.slice(0, 3),
+      pnl: d.pnl,
+      trades: d.trades,
+      winRate: d.trades > 0 ? (d.wins / d.trades) * 100 : 0,
+    }));
+  }, [trades]);
+
   return {
     stats,
     equityCurve,
@@ -176,6 +279,7 @@ export function useAnalytics(trades: Trade[]) {
     pnlBySession,
     pnlByAssetType,
     monthlyPerformance,
+    dayOfWeekPerformance,
   };
 }
 

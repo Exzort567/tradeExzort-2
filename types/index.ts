@@ -145,6 +145,29 @@ export interface DashboardStats {
   riskRewardRatio: number;
   bestTrade: Trade | null;
   worstTrade: Trade | null;
+  // New advanced metrics
+  profitFactor: number;
+  expectancy: number;
+  maxConsecutiveWins: number;
+  maxConsecutiveLosses: number;
+  currentStreak: { type: 'win' | 'loss' | 'none'; count: number };
+  averagePnlPerTrade: number;
+  totalTradingDays: number;
+  winCount: number;
+  lossCount: number;
+  breakevenCount: number;
+  grossProfit: number;
+  grossLoss: number;
+  largestWin: number;
+  largestLoss: number;
+}
+
+// Day of week performance data
+export interface DayOfWeekData {
+  day: string;
+  pnl: number;
+  trades: number;
+  winRate: number;
 }
 
 // Account metrics for dashboard

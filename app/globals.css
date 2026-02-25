@@ -616,26 +616,36 @@ textarea.input {
    ============================================ */
 
 .stat-card {
-  background: rgb(15, 23, 42);
-  border: 1px solid rgb(51, 65, 85);
+  background: rgba(15, 23, 42, 0.6);
+  border: 1px solid rgba(148, 163, 184, 0.08);
   border-radius: 1rem;
   padding: 1.25rem 1.5rem;
-  transition: all 0.2s ease;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   position: relative;
   overflow: hidden;
+  backdrop-filter: blur(12px);
+}
+
+.stat-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 1rem;
+  background: linear-gradient(135deg, rgba(148, 163, 184, 0.03) 0%, transparent 100%);
+  pointer-events: none;
 }
 
 .stat-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-  border-color: rgb(71, 85, 105);
-  background: rgb(30, 41, 59);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(148, 163, 184, 0.1);
+  border-color: rgba(148, 163, 184, 0.15);
+  background: rgba(15, 23, 42, 0.8);
 }
 
 .stat-card .stat-icon {
-  width: 44px;
-  height: 44px;
-  border-radius: 0.625rem;
+  width: 40px;
+  height: 40px;
+  border-radius: 0.75rem;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -647,15 +657,15 @@ textarea.input {
   font-weight: 700;
   line-height: 1.2;
   color: #FFFFFF;
-  margin-top: 0.25rem;
+  letter-spacing: -0.02em;
 }
 
 .stat-card .stat-label {
-  font-size: 0.75rem;
+  font-size: 0.6875rem;
   font-weight: 600;
-  color: rgb(148, 163, 184);
+  color: rgb(100, 116, 139);
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.8px;
 }
 
 /* ============================================
@@ -682,17 +692,17 @@ textarea.input {
    ============================================ */
 
 .chart-container {
-  background: rgb(15, 23, 42);
-  border: 1px solid rgb(51, 65, 85);
+  background: rgba(15, 23, 42, 0.4);
+  border: 1px solid rgba(148, 163, 184, 0.06);
   border-radius: 1rem;
   padding: 1.5rem;
   height: 350px;
-  transition: all 0.2s ease;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .chart-container:hover {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-  border-color: rgb(71, 85, 105);
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.2);
+  border-color: rgba(148, 163, 184, 0.12);
 }
 
 /* Note: Modal styles are defined earlier in this file */
@@ -732,15 +742,15 @@ textarea.input {
   }
   
   .stat-card {
-    padding: 1rem;
+    padding: 1rem 1.25rem;
   }
   
   .stat-card .stat-value {
-    font-size: 1.5rem;
+    font-size: 1.25rem;
   }
   
   .chart-container {
-    height: 300px;
+    height: 280px;
     padding: 1rem;
   }
   

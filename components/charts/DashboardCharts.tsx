@@ -27,6 +27,7 @@ import {
   SessionPnLData,
   AssetTypePnLData,
   MonthlyPerformanceData,
+  DayOfWeekData,
 } from '@/types';
 
 // Helper functions to avoid template literals
@@ -73,8 +74,8 @@ export function EquityCurveChart({ data }: EquityCurveChartProps) {
   }
 
   const isPositive = data[data.length - 1]?.cumulativePnL >= 0;
-  const gradientColor = isPositive ? '#22c55e' : '#ef4444';
-  const lineColor = isPositive ? '#22c55e' : '#ef4444';
+  const gradientColor = isPositive ? '#34d399' : '#f87171';
+  const lineColor = isPositive ? '#34d399' : '#f87171';
 
   return (
     <div className="chart-container">
@@ -82,37 +83,40 @@ export function EquityCurveChart({ data }: EquityCurveChartProps) {
         <AreaChart data={data} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
           <defs>
             <linearGradient id="colorPnL" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor={gradientColor} stopOpacity={0.3} />
+              <stop offset="5%" stopColor={gradientColor} stopOpacity={0.25} />
               <stop offset="95%" stopColor={gradientColor} stopOpacity={0} />
             </linearGradient>
           </defs>
-          <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
+          <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.08)" />
           <XAxis
             dataKey="date"
-            tick={{ fontSize: 12, fill: '#94a3b8' }}
+            tick={{ fontSize: 11, fill: '#64748b' }}
             tickLine={false}
+            axisLine={{ stroke: 'rgba(148,163,184,0.1)' }}
           />
           <YAxis
-            tick={{ fontSize: 12, fill: '#94a3b8' }}
+            tick={{ fontSize: 11, fill: '#64748b' }}
             tickLine={false}
+            axisLine={{ stroke: 'rgba(148,163,184,0.1)' }}
             tickFormatter={formatCurrency}
           />
           <Tooltip
             contentStyle={{
-              backgroundColor: '#1e293b',
-              border: '1px solid #334155',
+              backgroundColor: 'rgba(15, 23, 42, 0.95)',
+              border: '1px solid rgba(148,163,184,0.15)',
               borderRadius: '12px',
-              boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.3)',
-              color: '#f8fafc'
+              boxShadow: '0 8px 32px rgba(0, 0, 0, 0.4)',
+              color: '#f1f5f9',
+              backdropFilter: 'blur(12px)',
             }}
-            itemStyle={{ color: '#f8fafc' }}
+            itemStyle={{ color: '#f1f5f9' }}
             formatter={formatPnLCumulative}
           />
           <Area
             type="monotone"
             dataKey="cumulativePnL"
             stroke={lineColor}
-            strokeWidth={2}
+            strokeWidth={2.5}
             fillOpacity={1}
             fill="url(#colorPnL)"
           />
@@ -141,6 +145,8 @@ export function WinLossChart({ data }: WinLossChartProps) {
     );
   }
 
+  const colors = ['#34d399', '#f87171', '#94a3b8'];
+
   return (
     <div className="chart-container">
       <ResponsiveContainer width="100%" height="100%">
@@ -156,18 +162,19 @@ export function WinLossChart({ data }: WinLossChartProps) {
           >
             {data.map((entry, index) => {
               const cellKey = 'cell-' + index;
-              return <Cell key={cellKey} fill={entry.color} />;
+              return <Cell key={cellKey} fill={colors[index] || entry.color} />;
             })}
           </Pie>
           <Tooltip
             contentStyle={{
-              backgroundColor: '#1e293b',
-              border: '1px solid #334155',
+              backgroundColor: 'rgba(15, 23, 42, 0.95)',
+              border: '1px solid rgba(148,163,184,0.15)',
               borderRadius: '12px',
-              boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.3)',
-              color: '#f8fafc'
+              boxShadow: '0 8px 32px rgba(0, 0, 0, 0.4)',
+              color: '#f1f5f9',
+              backdropFilter: 'blur(12px)',
             }}
-            itemStyle={{ color: '#f8fafc' }}
+            itemStyle={{ color: '#f1f5f9' }}
             formatter={(value, name) => {
               const total = data.reduce((sum, item) => sum + item.value, 0);
               return [formatPercentage(value, total), name];
@@ -209,26 +216,29 @@ export function SessionPnLChart({ data }: SessionPnLChartProps) {
     <div className="chart-container">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ top: 20, right: 30, left: 0, bottom: 5 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
+          <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.08)" />
           <XAxis
             dataKey="session"
-            tick={{ fontSize: 12, fill: '#94a3b8' }}
+            tick={{ fontSize: 11, fill: '#64748b' }}
             tickLine={false}
+            axisLine={{ stroke: 'rgba(148,163,184,0.1)' }}
           />
           <YAxis
-            tick={{ fontSize: 12, fill: '#94a3b8' }}
+            tick={{ fontSize: 11, fill: '#64748b' }}
             tickLine={false}
+            axisLine={{ stroke: 'rgba(148,163,184,0.1)' }}
             tickFormatter={formatCurrency}
           />
           <Tooltip
             contentStyle={{
-              backgroundColor: '#1e293b',
-              border: '1px solid #334155',
+              backgroundColor: 'rgba(15, 23, 42, 0.95)',
+              border: '1px solid rgba(148,163,184,0.15)',
               borderRadius: '12px',
-              boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.3)',
-              color: '#f8fafc'
+              boxShadow: '0 8px 32px rgba(0, 0, 0, 0.4)',
+              color: '#f1f5f9',
+              backdropFilter: 'blur(12px)',
             }}
-            itemStyle={{ color: '#f8fafc' }}
+            itemStyle={{ color: '#f1f5f9' }}
             formatter={formatPnLArray}
           />
           <Bar dataKey="pnl" radius={[8, 8, 0, 0]}>
@@ -237,7 +247,7 @@ export function SessionPnLChart({ data }: SessionPnLChartProps) {
               return (
                 <Cell
                   key={cellKey}
-                  fill={entry.pnl >= 0 ? '#22c55e' : '#ef4444'}
+                  fill={entry.pnl >= 0 ? '#34d399' : '#f87171'}
                 />
               );
             })}
@@ -277,25 +287,28 @@ export function AssetTypePnLChart({ data }: AssetTypePnLChartProps) {
         >
           <XAxis
             type="number"
-            tick={{ fontSize: 12, fill: '#94a3b8' }}
+            tick={{ fontSize: 11, fill: '#64748b' }}
             tickLine={false}
+            axisLine={{ stroke: 'rgba(148,163,184,0.1)' }}
             tickFormatter={formatCurrency}
           />
           <YAxis
             type="category"
             dataKey="assetType"
-            tick={{ fontSize: 12, fill: '#94a3b8' }}
+            tick={{ fontSize: 11, fill: '#64748b' }}
             tickLine={false}
+            axisLine={{ stroke: 'rgba(148,163,184,0.1)' }}
           />
           <Tooltip
             contentStyle={{
-              backgroundColor: '#1e293b',
-              border: '1px solid #334155',
+              backgroundColor: 'rgba(15, 23, 42, 0.95)',
+              border: '1px solid rgba(148,163,184,0.15)',
               borderRadius: '12px',
-              boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.3)',
-              color: '#f8fafc'
+              boxShadow: '0 8px 32px rgba(0, 0, 0, 0.4)',
+              color: '#f1f5f9',
+              backdropFilter: 'blur(12px)',
             }}
-            itemStyle={{ color: '#f8fafc' }}
+            itemStyle={{ color: '#f1f5f9' }}
             formatter={formatPnLArray}
           />
           <Bar dataKey="pnl" radius={[0, 8, 8, 0]}>
@@ -304,7 +317,7 @@ export function AssetTypePnLChart({ data }: AssetTypePnLChartProps) {
               return (
                 <Cell
                   key={cellKey}
-                  fill={entry.pnl >= 0 ? '#22c55e' : '#ef4444'}
+                  fill={entry.pnl >= 0 ? '#34d399' : '#f87171'}
                 />
               );
             })}
@@ -336,25 +349,29 @@ export function MonthlyPerformanceChart({ data }: MonthlyPerformanceChartProps) 
     <div className="chart-container">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ top: 20, right: 30, left: 0, bottom: 5 }}>
+          <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.08)" />
           <XAxis
             dataKey="month"
-            tick={{ fontSize: 12, fill: '#94a3b8' }}
+            tick={{ fontSize: 11, fill: '#64748b' }}
             tickLine={false}
+            axisLine={{ stroke: 'rgba(148,163,184,0.1)' }}
           />
           <YAxis
-            tick={{ fontSize: 12, fill: '#94a3b8' }}
+            tick={{ fontSize: 11, fill: '#64748b' }}
             tickLine={false}
+            axisLine={{ stroke: 'rgba(148,163,184,0.1)' }}
             tickFormatter={formatCurrency}
           />
           <Tooltip
             contentStyle={{
-              backgroundColor: '#1e293b',
-              border: '1px solid #334155',
+              backgroundColor: 'rgba(15, 23, 42, 0.95)',
+              border: '1px solid rgba(148,163,184,0.15)',
               borderRadius: '12px',
-              boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.3)',
-              color: '#f8fafc'
+              boxShadow: '0 8px 32px rgba(0, 0, 0, 0.4)',
+              color: '#f1f5f9',
+              backdropFilter: 'blur(12px)',
             }}
-            itemStyle={{ color: '#f8fafc' }}
+            itemStyle={{ color: '#f1f5f9' }}
             formatter={formatPnLCumulative}
           />
           <Bar dataKey="pnl" radius={[8, 8, 0, 0]}>
@@ -363,7 +380,72 @@ export function MonthlyPerformanceChart({ data }: MonthlyPerformanceChartProps) 
               return (
                 <Cell
                   key={cellKey}
-                  fill={entry.pnl >= 0 ? '#4B8FD7' : '#ef4444'}
+                  fill={entry.pnl >= 0 ? '#60a5fa' : '#f87171'}
+                />
+              );
+            })}
+          </Bar>
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+// ============================================
+// DAY OF WEEK PERFORMANCE CHART
+// ============================================
+
+interface DayOfWeekChartProps {
+  data: DayOfWeekData[];
+}
+
+export function DayOfWeekChart({ data }: DayOfWeekChartProps) {
+  const hasData = data.some((d) => d.trades > 0);
+
+  if (!hasData) {
+    return (
+      <div className="h-[300px] flex items-center justify-center text-slate-500">
+        No data available
+      </div>
+    );
+  }
+
+  return (
+    <div className="chart-container">
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart data={data} margin={{ top: 20, right: 30, left: 0, bottom: 5 }}>
+          <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.08)" />
+          <XAxis
+            dataKey="day"
+            tick={{ fontSize: 11, fill: '#64748b' }}
+            tickLine={false}
+            axisLine={{ stroke: 'rgba(148,163,184,0.1)' }}
+          />
+          <YAxis
+            tick={{ fontSize: 11, fill: '#64748b' }}
+            tickLine={false}
+            axisLine={{ stroke: 'rgba(148,163,184,0.1)' }}
+            tickFormatter={formatCurrency}
+          />
+          <Tooltip
+            contentStyle={{
+              backgroundColor: 'rgba(15, 23, 42, 0.95)',
+              border: '1px solid rgba(148,163,184,0.15)',
+              borderRadius: '12px',
+              boxShadow: '0 8px 32px rgba(0, 0, 0, 0.4)',
+              color: '#f1f5f9',
+              backdropFilter: 'blur(12px)',
+            }}
+            itemStyle={{ color: '#f1f5f9' }}
+            formatter={formatPnLArray}
+          />
+          <Bar dataKey="pnl" name="pnl" radius={[8, 8, 0, 0]}>
+            {data.map((entry, index) => {
+              const cellKey = 'cell-' + index;
+              return (
+                <Cell
+                  key={cellKey}
+                  fill={entry.pnl >= 0 ? '#a78bfa' : '#f87171'}
                 />
               );
             })}
