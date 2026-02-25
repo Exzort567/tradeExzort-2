@@ -18,6 +18,9 @@ import {
   AssetTypePnLChart,
   MonthlyPerformanceChart,
   DayOfWeekChart,
+  PnLDistributionChart,
+  CumulativeWinRateChart,
+  EmotionPerformanceChart,
 } from '@/components/charts/DashboardCharts';
 import {
   TrendingUp,
@@ -39,6 +42,9 @@ import {
   CalendarDays,
   Trophy,
   Crosshair,
+  Brain,
+  Layers,
+  LineChart,
 } from 'lucide-react';
 import { useRef, useEffect, useState } from 'react';
 import { useStaggerChildren } from '@/lib/animations';
@@ -55,6 +61,9 @@ export default function DashboardPage() {
     pnlByAssetType,
     monthlyPerformance,
     dayOfWeekPerformance,
+    pnlDistribution,
+    cumulativeWinRate,
+    emotionPerformance,
   } = useAnalytics(trades);
   
   // Calculate account metrics
@@ -445,6 +454,40 @@ export default function DashboardPage() {
             </div>
             <AssetTypePnLChart data={pnlByAssetType} />
           </div>
+        </div>
+
+        {/* Row 4: P&L Distribution + Cumulative Win Rate */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div className="glass-card p-5">
+            <div className="flex items-center gap-2 mb-4">
+              <Layers className="text-teal-400" size={18} />
+              <h3 className="text-sm font-semibold text-slate-300 uppercase tracking-wider">
+                P&L Distribution
+              </h3>
+            </div>
+            <PnLDistributionChart data={pnlDistribution} />
+          </div>
+
+          <div className="glass-card p-5">
+            <div className="flex items-center gap-2 mb-4">
+              <LineChart className="text-blue-400" size={18} />
+              <h3 className="text-sm font-semibold text-slate-300 uppercase tracking-wider">
+                Cumulative Win Rate
+              </h3>
+            </div>
+            <CumulativeWinRateChart data={cumulativeWinRate} />
+          </div>
+        </div>
+
+        {/* Row 5: Emotion Performance */}
+        <div className="glass-card p-5">
+          <div className="flex items-center gap-2 mb-4">
+            <Brain className="text-pink-400" size={18} />
+            <h3 className="text-sm font-semibold text-slate-300 uppercase tracking-wider">
+              Performance by Emotion
+            </h3>
+          </div>
+          <EmotionPerformanceChart data={emotionPerformance} />
         </div>
 
         {/* Monthly Performance - Full Width */}

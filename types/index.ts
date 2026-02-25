@@ -170,6 +170,27 @@ export interface DayOfWeekData {
   winRate: number;
 }
 
+// PnL distribution histogram data
+export interface PnLDistributionData {
+  range: string;
+  count: number;
+  isPositive: boolean;
+}
+
+// Cumulative win rate over time
+export interface CumulativeWinRateData {
+  trade: number;
+  winRate: number;
+}
+
+// Emotion performance data
+export interface EmotionPerformanceData {
+  emotion: string;
+  pnl: number;
+  trades: number;
+  winRate: number;
+}
+
 // Account metrics for dashboard
 export interface AccountMetrics {
   currentBalance: number;

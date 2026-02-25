@@ -12,6 +12,9 @@ import {
   AssetTypePnLData,
   MonthlyPerformanceData,
   DayOfWeekData,
+  PnLDistributionData,
+  CumulativeWinRateData,
+  EmotionPerformanceData,
   CalendarDay,
   Session,
   AssetType,
@@ -272,6 +275,101 @@ export function useAnalytics(trades: Trade[]) {
     }));
   }, [trades]);
 
+  // Calculate PnL distribution histogram
+  const pnlDistribution = useMemo<PnLDistributionData[]>(() => {
+    if (trades.length === 0) return [];
+    
+    const pnls = trades.map((t) => t.pnl);
+    const min = Math.min(...pnls);
+    const max = Math.max(...pnls);
+    
+    // Create ~8-10 bins
+    const range = max - min;
+    if (range === 0) return [{ range: '$0', count: trades.length, isPositive: true }];
+    
+    const binCount = Math.min(10, Math.max(5, Math.ceil(trades.length / 3)));
+    const binSize = range / binCount;
+    
+    const bins: PnLDistributionData[] = [];
+    for (let i = 0; i < binCount; i++) {
+      const binStart = min + i * binSize;
+      const binEnd = binStart + binSize;
+      const count = pnls.filter((p) => {
+        if (i === binCount - 1) return p >= binStart && p <= binEnd;
+        return p >= binStart && p < binEnd;
+      }).length;
+      
+      const midPoint = (binStart + binEnd) / 2;
+      const label = midPoint >= 0 
+        ? '+$' + Math.abs(midPoint).toFixed(0)
+        : '-$' + Math.abs(midPoint).toFixed(0);
+      
+      bins.push({
+        range: label,
+        count,
+        isPositive: midPoint >= 0,
+      });
+    }
+    
+    return bins;
+  }, [trades]);
+
+  // Calculate cumulative win rate over trades
+  const cumulativeWinRate = useMemo<CumulativeWinRateData[]>(() => {
+    if (trades.length === 0) return [];
+    
+    const sortedTrades = [...trades].sort(
+      (a, b) => new Date(a.tradeDate).getTime() - new Date(b.tradeDate).getTime()
+    );
+    
+    let wins = 0;
+    const data: CumulativeWinRateData[] = [];
+    
+    // Sample every nth trade to keep chart manageable
+    const step = Math.max(1, Math.floor(sortedTrades.length / 50));
+    
+    for (let i = 0; i < sortedTrades.length; i++) {
+      if (sortedTrades[i].pnl > 0) wins++;
+      if (i % step === 0 || i === sortedTrades.length - 1) {
+        data.push({
+          trade: i + 1,
+          winRate: parseFloat(((wins / (i + 1)) * 100).toFixed(1)),
+        });
+      }
+    }
+    
+    return data;
+  }, [trades]);
+
+  // Calculate emotion performance
+  const emotionPerformance = useMemo<EmotionPerformanceData[]>(() => {
+    if (trades.length === 0) return [];
+    
+    const emotionMap = new Map<string, { pnl: number; trades: number; wins: number }>();
+    
+    for (const trade of trades) {
+      if (trade.emotions && trade.emotions.length > 0) {
+        for (const emotion of trade.emotions) {
+          const existing = emotionMap.get(emotion) || { pnl: 0, trades: 0, wins: 0 };
+          existing.pnl += trade.pnl;
+          existing.trades++;
+          if (trade.pnl > 0) existing.wins++;
+          emotionMap.set(emotion, existing);
+        }
+      }
+    }
+    
+    return Array.from(emotionMap.entries())
+      .map(([emotion, data]) => ({
+        emotion,
+        pnl: data.pnl,
+        trades: data.trades,
+        winRate: data.trades > 0 ? parseFloat(((data.wins / data.trades) * 100).toFixed(1)) : 0,
+      }))
+      .sort((a, b) => b.trades - a.trades)
+      .slice(0, 8); // Top 8 most used emotions
+  }, [trades]);
+
   return {
     stats,
     equityCurve,
@@ -280,6 +378,9 @@ export function useAnalytics(trades: Trade[]) {
     pnlByAssetType,
     monthlyPerformance,
     dayOfWeekPerformance,
+    pnlDistribution,
+    cumulativeWinRate,
+    emotionPerformance,
   };
 }
 
