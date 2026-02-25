@@ -65,11 +65,11 @@ export default function CalendarPage() {
   }
 
   return (
-    <div className="space-y-6 animate-fadeIn">
+    <div className="space-y-4 animate-fadeIn">
       {/* Page Header */}
       <div>
-        <h1 className="text-3xl font-bold text-white">P&L Calendar</h1>
-        <p className="text-slate-400 mt-1">
+        <h1 className="text-2xl font-bold text-white">P&L Calendar</h1>
+        <p className="text-slate-400 text-sm mt-0.5">
           {selectedAccount 
             ? `Viewing calendar for ${selectedAccount.name}`
             : 'Visualize your daily trading performance'

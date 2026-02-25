@@ -66,50 +66,37 @@ export function PnLCalendar({
   };
 
   return (
-    <div className="space-y-6">
-      {/* Calendar Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-bold text-gray-200">
-            {format(currentDate, 'MMMM yyyy')}
-          </h2>
-          <p className="text-sm text-gray-500 mt-1">
-            {tradingDays} trading days • {profitableDays} profitable
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <button
-            onClick={goToToday}
-            className="btn-secondary text-sm py-2 px-4"
-          >
-            Today
-          </button>
-          <div className="flex items-center">
-            <button
-              onClick={goToPreviousMonth}
-              className="p-2 rounded-lg hover:bg-gray-100 transition-colors"
-            >
-              <ChevronLeft size={20} />
-            </button>
-            <button
-              onClick={goToNextMonth}
-              className="p-2 rounded-lg hover:bg-gray-100 transition-colors"
-            >
-              <ChevronRight size={20} />
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Monthly Summary */}
+    <div className="space-y-4">
+      {/* Calendar Header + Monthly Summary */}
       <div className="glass-card p-4">
         <div className="flex items-center justify-between">
-          <span className="text-sm font-medium text-gray-600">
-            Monthly P&L
-          </span>
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-1">
+              <button
+                onClick={goToPreviousMonth}
+                className="p-1.5 rounded-lg hover:bg-slate-700 text-slate-400 hover:text-white transition-colors"
+              >
+                <ChevronLeft size={18} />
+              </button>
+              <button
+                onClick={goToToday}
+                className="px-3 py-1 rounded-lg text-sm font-semibold text-white hover:bg-slate-700 transition-colors"
+              >
+                {format(currentDate, 'MMMM yyyy')}
+              </button>
+              <button
+                onClick={goToNextMonth}
+                className="p-1.5 rounded-lg hover:bg-slate-700 text-slate-400 hover:text-white transition-colors"
+              >
+                <ChevronRight size={18} />
+              </button>
+            </div>
+            <span className="text-xs text-slate-500 hidden sm:inline">
+              {tradingDays} days &middot; {profitableDays} profitable
+            </span>
+          </div>
           <span
-            className={`text-xl font-bold ${
+            className={`text-lg font-bold ${
               monthlyTotal > 0
                 ? 'pnl-positive'
                 : monthlyTotal < 0
@@ -123,13 +110,13 @@ export function PnLCalendar({
       </div>
 
       {/* Calendar Grid */}
-      <div className="glass-card p-4">
+      <div className="glass-card p-3 sm:p-4">
         {/* Weekday Headers */}
-        <div className="calendar-grid mb-2">
+        <div className="calendar-grid mb-1">
           {WEEKDAYS.map((day) => (
             <div
               key={day}
-              className="text-center text-sm font-medium text-gray-500 py-2"
+              className="text-center text-[11px] font-semibold text-slate-500 py-1 uppercase tracking-wider"
             >
               {day}
             </div>
@@ -140,7 +127,7 @@ export function PnLCalendar({
         <div className="calendar-grid">
           {/* Empty cells for days before month starts */}
           {Array.from({ length: startingDayOfWeek }).map((_, i) => (
-            <div key={`empty-${i}`} className="calendar-day no-trades opacity-30" />
+            <div key={`empty-${i}`} className="calendar-day no-trades opacity-20" />
           ))}
 
           {/* Actual calendar days */}
@@ -164,12 +151,12 @@ export function PnLCalendar({
                       : 'no-trades'
                     : 'no-trades'
                 } ${hasTrades ? 'cursor-pointer' : 'cursor-default'} ${
-                  isTodayDate ? 'ring-2 ring-[var(--primary)]' : ''
+                  isTodayDate ? 'ring-2 ring-blue-500 ring-offset-1 ring-offset-slate-900' : ''
                 }`}
               >
                 <span
-                  className={`text-xs mb-0.5 ${
-                    isTodayDate ? 'font-bold text-[var(--primary)]' : ''
+                  className={`text-xs leading-none ${
+                    isTodayDate ? 'font-bold text-blue-400' : ''
                   }`}
                 >
                   {format(dayDate, 'd')}
@@ -177,14 +164,14 @@ export function PnLCalendar({
                 {hasTrades && (
                   <>
                     <span
-                      className={`text-[10px] font-semibold ${
+                      className={`text-[10px] font-bold leading-none mt-0.5 ${
                         isProfit ? 'pnl-positive' : isLoss ? 'pnl-negative' : ''
                       }`}
                     >
                       {formatPnL(day.pnl)}
                     </span>
-                    <span className="text-[9px] text-gray-400">
-                      {day.trades.length} trade{day.trades.length > 1 ? 's' : ''}
+                    <span className="text-[8px] text-slate-500 leading-none mt-0.5">
+                      {day.trades.length}{day.trades.length > 1 ? ' trades' : ' trade'}
                     </span>
                   </>
                 )}
@@ -195,17 +182,17 @@ export function PnLCalendar({
       </div>
 
       {/* Legend */}
-      <div className="flex items-center justify-center gap-6 text-sm text-gray-500">
-        <div className="flex items-center gap-2">
-          <div className="w-4 h-4 rounded bg-green-200 border border-green-300" />
+      <div className="flex items-center justify-center gap-5 text-xs text-slate-500">
+        <div className="flex items-center gap-1.5">
+          <div className="w-3 h-3 rounded-sm" style={{ background: 'rgba(34,197,94,0.15)', border: '1px solid rgba(34,197,94,0.4)' }} />
           <span>Profit</span>
         </div>
-        <div className="flex items-center gap-2">
-          <div className="w-4 h-4 rounded bg-red-200 border border-red-300" />
+        <div className="flex items-center gap-1.5">
+          <div className="w-3 h-3 rounded-sm" style={{ background: 'rgba(239,68,68,0.15)', border: '1px solid rgba(239,68,68,0.4)' }} />
           <span>Loss</span>
         </div>
-        <div className="flex items-center gap-2">
-          <div className="w-4 h-4 rounded bg-white border border-gray-200" />
+        <div className="flex items-center gap-1.5">
+          <div className="w-3 h-3 rounded-sm" style={{ background: 'rgb(30,41,59)', border: '1px solid rgb(51,65,85)' }} />
           <span>No trades</span>
         </div>
       </div>
