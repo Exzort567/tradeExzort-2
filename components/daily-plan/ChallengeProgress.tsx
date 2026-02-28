@@ -20,6 +20,7 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { Trade, DailyPlan, TradingAccount, ChallengeAccount } from '@/types';
+import { calculateTotalPnL } from '@/lib/accountMetrics';
 
 interface ChallengeProgressProps {
   account: TradingAccount | null;
@@ -34,8 +35,11 @@ export function ChallengeProgress({ account, trades, plans }: ChallengeProgressP
   const challengeAccount = account as ChallengeAccount;
 
   const metrics = useMemo(() => {
-    const initial = challengeAccount.initialBalance;
-    const current = challengeAccount.currentBalance;
+    const initial = challengeAccount.initialBalance || challengeAccount.balance;
+    // Calculate real current balance from trades (same as dashboard)
+    const accountTrades = trades.filter((t) => t.accountId === challengeAccount.id);
+    const totalPnL = calculateTotalPnL(accountTrades);
+    const current = initial + totalPnL;
     const targetPercent = challengeAccount.profitTarget;
     const targetBalance = initial * (1 + targetPercent / 100);
     const remaining = targetBalance - current;
@@ -57,9 +61,9 @@ export function ChallengeProgress({ account, trades, plans }: ChallengeProgressP
     const drawdownRemaining = current - maxDrawdownLimit;
     const drawdownUsedPercent = ((initial - current) / (initial * maxDrawdownPercent / 100)) * 100;
 
-    // Daily loss
+    // Daily loss — use initial balance for max daily drawdown (prop firm rule)
     const maxDailyLossPercent = challengeAccount.maxDailyDrawdown;
-    const maxDailyLossAmount = current * (maxDailyLossPercent / 100);
+    const maxDailyLossAmount = (initial * maxDailyLossPercent) / 100;
 
     // Discipline streak
     const sortedPlans = [...plans].sort(

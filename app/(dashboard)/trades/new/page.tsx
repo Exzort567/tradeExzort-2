@@ -11,6 +11,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useAccountContext } from '@/contexts/AccountContext';
 import { useTrades } from '@/hooks/useTrades';
 import { useDailyPlans } from '@/hooks/useDailyPlans';
+import { useAccountMetrics } from '@/hooks/useAccountMetrics';
 import { TradeForm } from '@/components/trades/TradeForm';
 import { PreTradeChecklist } from '@/components/trades/PreTradeChecklist';
 import { TradeFormData, ChallengeAccount, FundedAccount } from '@/types';
@@ -47,14 +48,13 @@ export default function NewTradePage() {
     return allTrades.filter((t) => t.tradeDate.split('T')[0] === today);
   }, [allTrades, today]);
 
-  // Account balance for 1% calculation
+  // Account balance for 1% calculation — derived from trades (same as dashboard)
+  const accountMetrics = useAccountMetrics(selectedAccount, allTrades);
   const accountBalance = useMemo(() => {
+    if (accountMetrics) return accountMetrics.currentBalance;
     if (!selectedAccount) return undefined;
-    if (selectedAccount.accountType === 'challenge' || selectedAccount.accountType === 'funded') {
-      return (selectedAccount as ChallengeAccount | FundedAccount).currentBalance;
-    }
     return selectedAccount.balance;
-  }, [selectedAccount]);
+  }, [accountMetrics, selectedAccount]);
 
   const handleSubmit = async (data: TradeFormData) => {
     setIsSubmitting(true);
