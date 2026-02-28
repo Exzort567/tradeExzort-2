@@ -657,27 +657,6 @@ export function TradeForm({
           })}
         </div>
       </div>
-              setFormData((prev) => ({
-                ...prev,
-                session: e.target.value as Session,
-              }))
-            }
-            className="w-full h-11 px-4 bg-slate-950/50 border border-slate-700 rounded-lg text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all text-sm appearance-none cursor-pointer"
-            style={{
-              backgroundImage: `url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%2364748b' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e")`,
-              backgroundPosition: 'right 0.75rem center',
-              backgroundRepeat: 'no-repeat',
-              backgroundSize: '1.5em 1.5em'
-            }}
-          >
-            {sessions.map((session) => (
-              <option key={session} value={session}>
-                {session}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
 
       {/* PnL, Risk Amount & Date */}
       <div className="grid grid-cols-3 gap-4">
