@@ -1,22 +1,27 @@
 // ============================================
 // DAILY PLAN PAGE
+// Enhanced with Challenge Progress + Discipline Score
 // ============================================
 
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
+import { useAccountContext } from '@/contexts/AccountContext';
 import { useDailyPlans } from '@/hooks/useDailyPlans';
 import { useTrades } from '@/hooks/useTrades';
 import { DailyPlanForm } from '@/components/daily-plan/DailyPlanForm';
 import { ContributionGrid } from '@/components/daily-plan/ContributionGrid';
 import { PlanHistory } from '@/components/daily-plan/PlanHistory';
 import { DayTradeSummary } from '@/components/daily-plan/DayTradeSummary';
-import { PlanItem } from '@/types';
+import { ChallengeProgress } from '@/components/daily-plan/ChallengeProgress';
+import { DisciplineScore } from '@/components/daily-plan/DisciplineScore';
+import { PlanItem, Trade } from '@/types';
 import { ClipboardCheck } from 'lucide-react';
 
 export default function DailyPlanPage() {
   const { user } = useAuth();
+  const { selectedAccount } = useAccountContext();
   const {
     plans,
     loading,
@@ -31,6 +36,12 @@ export default function DailyPlanPage() {
   const [saving, setSaving] = useState(false);
 
   const selectedPlan = getPlanByDate(selectedDate);
+
+  // Trades for the selected day (for discipline score)
+  const selectedDayTrades = useMemo(() => {
+    const dateStr = selectedDate.split('T')[0];
+    return allTrades.filter((t: Trade) => t.tradeDate.split('T')[0] === dateStr);
+  }, [allTrades, selectedDate]);
 
   const handleDayClick = useCallback((date: string) => {
     setSelectedDate(date);
@@ -86,10 +97,23 @@ export default function DailyPlanPage() {
         </div>
       </div>
 
+      {/* Challenge Progress Tracker (only shows for challenge accounts) */}
+      <ChallengeProgress
+        account={selectedAccount}
+        trades={allTrades}
+        plans={plans}
+      />
+
       {/* Day Trade Summary - shows trades + PnL for selected day */}
       <DayTradeSummary
         date={selectedDate}
         trades={allTrades}
+        plan={selectedPlan}
+      />
+
+      {/* Discipline Score for selected day */}
+      <DisciplineScore
+        trades={selectedDayTrades}
         plan={selectedPlan}
       />
 
