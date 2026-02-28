@@ -16,6 +16,7 @@ import { TradeDetail } from '@/components/trades/TradeDetail';
 import { Modal } from '@/components/ui/Modal';
 import { Trade } from '@/types';
 import { Plus, LineChart } from 'lucide-react';
+import { SessionDayAnalytics } from '@/components/trades/SessionDayAnalytics';
 
 export default function TradesPage() {
   const { user } = useAuth();
@@ -87,6 +88,11 @@ export default function TradesPage() {
           Add Trade
         </Link>
       </div>
+
+      {/* Session & Day Analytics */}
+      {trades.length > 0 && (
+        <SessionDayAnalytics trades={trades} />
+      )}
 
       {/* Trades Table or Empty State */}
       {trades.length > 0 ? (

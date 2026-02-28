@@ -8,6 +8,9 @@ export type AssetType = 'Indices' | 'Commodities' | 'Forex' | 'Crypto';
 // Trading sessions based on market hours
 export type Session = 'Asia' | 'London' | 'New York';
 
+// Trade direction
+export type TradeDirection = 'Long' | 'Short';
+
 // ============================================
 // ACCOUNT TYPES
 // ============================================
@@ -107,6 +110,8 @@ export interface Trade {
   symbol: string;
   assetType: AssetType;
   session: Session;
+  direction?: TradeDirection; // Long or Short
+  riskAmount?: number; // Dollar amount risked on this trade
   pnl: number;
   screenshot?: string; // Base64 encoded image (deprecated)
   screenshots?: string[]; // Array of base64 encoded images (max 5)
@@ -125,6 +130,8 @@ export interface TradeFormData {
   symbol: string;
   assetType: AssetType;
   session: Session;
+  direction?: TradeDirection;
+  riskAmount?: number;
   pnl: number;
   screenshot?: string;
   screenshots?: string[];

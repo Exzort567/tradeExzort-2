@@ -18,6 +18,8 @@ import {
   Wallet,
   ChevronLeft,
   ChevronRight,
+  ArrowUpRight,
+  ArrowDownRight,
 } from 'lucide-react';
 import { useAccountContext } from '@/contexts/AccountContext';
 
@@ -324,6 +326,7 @@ export function TradesTable({
                   <ArrowUpDown size={14} />
                 </button>
               </th>
+              <th>Direction</th>
               <th>
                 <button
                   onClick={() => handleSort('pnl')}
@@ -339,7 +342,7 @@ export function TradesTable({
           <tbody>
             {paginatedTrades.length === 0 ? (
               <tr>
-                <td colSpan={7} className="text-center py-8 text-slate-400">
+                <td colSpan={8} className="text-center py-8 text-slate-400">
                   No trades found
                 </td>
               </tr>
@@ -370,6 +373,20 @@ export function TradesTable({
                     <span className="px-2 py-1 text-xs rounded-full bg-[var(--secondary)]/10 text-[var(--secondary)]">
                       {trade.session}
                     </span>
+                  </td>
+                  <td>
+                    {trade.direction ? (
+                      <span className={`inline-flex items-center gap-1 px-2 py-1 text-xs rounded-full font-medium ${
+                        trade.direction === 'Long'
+                          ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                          : 'bg-red-500/10 text-red-400 border border-red-500/20'
+                      }`}>
+                        {trade.direction === 'Long' ? <ArrowUpRight size={12} /> : <ArrowDownRight size={12} />}
+                        {trade.direction}
+                      </span>
+                    ) : (
+                      <span className="text-xs text-slate-500">-</span>
+                    )}
                   </td>
                   <td
                     className={`font-semibold ${
@@ -466,6 +483,16 @@ export function TradesTable({
                 <span className="px-2 py-1 text-xs rounded-full bg-[var(--secondary)]/10 text-[var(--secondary)]">
                   {trade.session}
                 </span>
+                {trade.direction && (
+                  <span className={`px-2 py-1 text-xs rounded-full flex items-center gap-1 font-medium ${
+                    trade.direction === 'Long'
+                      ? 'bg-emerald-500/10 text-emerald-400'
+                      : 'bg-red-500/10 text-red-400'
+                  }`}>
+                    {trade.direction === 'Long' ? <ArrowUpRight size={12} /> : <ArrowDownRight size={12} />}
+                    {trade.direction}
+                  </span>
+                )}
               </div>
 
               {/* Actions */}

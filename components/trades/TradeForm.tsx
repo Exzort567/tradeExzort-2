@@ -5,8 +5,8 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
-import { Trade, TradeFormData, AssetType, Session, TradingAccount, TradingEmotion } from '@/types';
-import { Upload, Image as ImageIcon, X, Wallet, Trophy, Building2, User, AlertCircle, Tag, Heart, ChevronDown, Pencil, Trash2 } from 'lucide-react';
+import { Trade, TradeFormData, AssetType, Session, TradingAccount, TradingEmotion, TradeDirection } from '@/types';
+import { Upload, Image as ImageIcon, X, Wallet, Trophy, Building2, User, AlertCircle, Tag, Heart, ChevronDown, Pencil, Trash2, ArrowUpRight, ArrowDownRight } from 'lucide-react';
 import { useAccountContext } from '@/contexts/AccountContext';
 import Link from 'next/link';
 
@@ -19,6 +19,7 @@ interface TradeFormProps {
 
 const assetTypes: AssetType[] = ['Indices', 'Commodities', 'Forex', 'Crypto'];
 const sessions: Session[] = ['Asia', 'London', 'New York'];
+const directions: TradeDirection[] = ['Long', 'Short'];
 
 // Trading emotions list
 const tradingEmotions: TradingEmotion[] = [
@@ -93,6 +94,8 @@ export function TradeForm({
     symbol: initialData?.symbol || '',
     assetType: initialData?.assetType || 'Forex',
     session: initialData?.session || 'London',
+    direction: initialData?.direction || undefined,
+    riskAmount: initialData?.riskAmount || undefined,
     pnl: initialData?.pnl || 0,
     screenshot: initialData?.screenshot || '',
     screenshots: initialData?.screenshots || [],
@@ -620,8 +623,64 @@ export function TradeForm({
         </div>
       </div>
 
-      {/* PnL & Date */}
-      <div className="grid grid-cols-2 gap-4">
+      {/* Direction */}
+      <div className="flex flex-col gap-2">
+        <label className="block text-sm font-medium text-slate-300 ml-1">
+          Direction
+        </label>
+        <div className="grid grid-cols-2 gap-3">
+          {directions.map((dir) => {
+            const isSelected = formData.direction === dir;
+            const isLong = dir === 'Long';
+            return (
+              <button
+                key={dir}
+                type="button"
+                onClick={() =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    direction: prev.direction === dir ? undefined : dir,
+                  }))
+                }
+                className={`h-11 flex items-center justify-center gap-2 rounded-lg font-medium text-sm transition-all border-2 ${
+                  isSelected
+                    ? isLong
+                      ? 'bg-emerald-500/15 border-emerald-500/50 text-emerald-400'
+                      : 'bg-red-500/15 border-red-500/50 text-red-400'
+                    : 'bg-slate-950/50 border-slate-700 text-slate-400 hover:border-slate-600 hover:text-slate-300'
+                }`}
+              >
+                {isLong ? <ArrowUpRight size={18} /> : <ArrowDownRight size={18} />}
+                {dir}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+              setFormData((prev) => ({
+                ...prev,
+                session: e.target.value as Session,
+              }))
+            }
+            className="w-full h-11 px-4 bg-slate-950/50 border border-slate-700 rounded-lg text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all text-sm appearance-none cursor-pointer"
+            style={{
+              backgroundImage: `url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%2364748b' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e")`,
+              backgroundPosition: 'right 0.75rem center',
+              backgroundRepeat: 'no-repeat',
+              backgroundSize: '1.5em 1.5em'
+            }}
+          >
+            {sessions.map((session) => (
+              <option key={session} value={session}>
+                {session}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      {/* PnL, Risk Amount & Date */}
+      <div className="grid grid-cols-3 gap-4">
         <div className="flex flex-col gap-2">
           <label className="block text-sm font-medium text-slate-300 ml-1">
             PnL ($)
@@ -640,7 +699,30 @@ export function TradeForm({
             className="w-full h-11 px-4 bg-slate-950/50 border border-slate-700 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all text-sm"
           />
           <p className="text-xs text-slate-500 ml-1">
-            Positive for wins, negative for losses
+            + for wins, - for losses
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <label className="block text-sm font-medium text-slate-300 ml-1">
+            Risk ($)
+          </label>
+          <input
+            type="number"
+            step="0.01"
+            min="0"
+            value={formData.riskAmount ?? ''}
+            onChange={(e) =>
+              setFormData((prev) => ({
+                ...prev,
+                riskAmount: e.target.value ? parseFloat(e.target.value) : undefined,
+              }))
+            }
+            placeholder="Amount risked"
+            className="w-full h-11 px-4 bg-slate-950/50 border border-slate-700 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all text-sm"
+          />
+          <p className="text-xs text-slate-500 ml-1">
+            How much you risked
           </p>
         </div>
 
