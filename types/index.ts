@@ -18,15 +18,22 @@ export type TradeDirection = 'Long' | 'Short';
 // Account types available
 export type AccountType = 'challenge' | 'funded' | 'personal';
 
+// Account lifecycle status
+export type AccountStatus = 'active' | 'passed' | 'breached';
+
 // Base account interface
 export interface BaseAccount {
   id: string;
   userId: string;
   name: string;
   accountType: AccountType;
+  status: AccountStatus; // active, passed, or breached
   balance: number;
   createdAt: string;
   updatedAt: string;
+  closedAt?: string; // ISO date when account was closed
+  closureReason?: string; // Why the account was closed
+  lessonsLearned?: string; // Free-text post-mortem notes
 }
 
 // Challenge Account - prop firm challenge

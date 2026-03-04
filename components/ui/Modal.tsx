@@ -13,7 +13,7 @@ interface ModalProps {
   onClose: () => void;
   title: string;
   children: ReactNode;
-  size?: 'sm' | 'md' | 'lg' | 'xl';
+  size?: 'sm' | 'md' | 'lg' | 'xl' | 'full';
 }
 
 export function Modal({
@@ -47,6 +47,7 @@ export function Modal({
     md: 'max-w-[440px]',
     lg: 'max-w-[520px]',
     xl: 'max-w-[640px]',
+    full: 'max-w-[1100px]',
   };
 
   const modalContent = (

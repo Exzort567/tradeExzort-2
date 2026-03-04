@@ -3,7 +3,7 @@
 // ============================================
 
 import { openDB, DBSchema, IDBPDatabase } from 'idb';
-import { TradingAccount, AccountFormData, ChallengeAccount, FundedAccount, PersonalAccount } from '@/types';
+import { TradingAccount, AccountFormData, AccountStatus, ChallengeAccount, FundedAccount, PersonalAccount } from '@/types';
 import { v4 as uuidv4 } from 'uuid';
 import { getLastDailyResetTime } from '@/lib/accountMetrics';
 
@@ -63,6 +63,7 @@ export async function saveAccount(
     userId,
     name: accountData.name,
     balance: accountData.balance,
+    status: 'active' as const,
     createdAt: now,
     updatedAt: now,
   };
@@ -198,6 +199,60 @@ export async function getAccountsByType(
   return accounts.sort(
     (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
   );
+}
+
+/**
+ * Update account status (active, passed, breached)
+ */
+export async function updateAccountStatus(
+  accountId: string,
+  userId: string,
+  status: AccountStatus,
+  closureReason?: string
+): Promise<TradingAccount | null> {
+  const db = await getDB();
+  const account = await db.get('accounts', accountId);
+
+  if (!account || account.userId !== userId) {
+    return null;
+  }
+
+  const now = new Date().toISOString();
+  const updatedAccount: TradingAccount = {
+    ...account,
+    status,
+    closedAt: status !== 'active' ? now : undefined,
+    closureReason: closureReason || undefined,
+    updatedAt: now,
+  } as TradingAccount;
+
+  await db.put('accounts', updatedAccount);
+  return updatedAccount;
+}
+
+/**
+ * Update lessons learned for a closed account
+ */
+export async function updateAccountLessons(
+  accountId: string,
+  userId: string,
+  lessonsLearned: string
+): Promise<TradingAccount | null> {
+  const db = await getDB();
+  const account = await db.get('accounts', accountId);
+
+  if (!account || account.userId !== userId) {
+    return null;
+  }
+
+  const updatedAccount: TradingAccount = {
+    ...account,
+    lessonsLearned,
+    updatedAt: new Date().toISOString(),
+  } as TradingAccount;
+
+  await db.put('accounts', updatedAccount);
+  return updatedAccount;
 }
 
 /**

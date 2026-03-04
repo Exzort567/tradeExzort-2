@@ -5,7 +5,7 @@
 'use client';
 
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { TradingAccount } from '@/types';
+import { TradingAccount, AccountStatus } from '@/types';
 import { useAuth } from './AuthContext';
 import { useAccounts } from '@/hooks/useAccounts';
 
@@ -20,6 +20,8 @@ interface AccountContextType {
   editAccount: (id: string, data: Partial<import('@/types').AccountFormData>) => Promise<TradingAccount | null>;
   deleteAccount: (id: string) => Promise<boolean>;
   refreshAccounts: () => Promise<void>;
+  updateAccountStatus: (id: string, status: AccountStatus, closureReason?: string) => Promise<TradingAccount | null>;
+  updateLessonsLearned: (id: string, lessonsLearned: string) => Promise<TradingAccount | null>;
 }
 
 const AccountContext = createContext<AccountContextType | undefined>(undefined);
@@ -36,6 +38,8 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     editAccount,
     deleteAccount,
     refreshAccounts,
+    updateAccountStatus,
+    updateLessonsLearned,
   } = useAccounts(user?.id || null);
 
   const [selectedAccountId, setSelectedAccountIdState] = useState<string | null>(null);
@@ -85,6 +89,8 @@ export function AccountProvider({ children }: { children: ReactNode }) {
         editAccount,
         deleteAccount,
         refreshAccounts,
+        updateAccountStatus,
+        updateLessonsLearned,
       }}
     >
       {children}

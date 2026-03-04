@@ -5,13 +5,15 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { TradingAccount, AccountFormData } from '@/types';
+import { TradingAccount, AccountFormData, AccountStatus } from '@/types';
 import {
   getAccounts as fetchAccounts,
   saveAccount as storeAccount,
   updateAccount as modifyAccount,
   deleteAccount as removeAccount,
   getAccount as fetchAccount,
+  updateAccountStatus as changeAccountStatus,
+  updateAccountLessons as changeAccountLessons,
 } from '@/lib/storage/accounts';
 
 export function useAccounts(userId: string | null) {
@@ -139,6 +141,57 @@ export function useAccounts(userId: string | null) {
     }
   }, [userId]);
 
+  // Update account status (active/passed/breached)
+  const updateAccountStatus = useCallback(
+    async (
+      accountId: string,
+      status: AccountStatus,
+      closureReason?: string
+    ): Promise<TradingAccount | null> => {
+      if (!userId) return null;
+
+      try {
+        const updatedAccount = await changeAccountStatus(accountId, userId, status, closureReason);
+        if (updatedAccount) {
+          setAccounts((prev) =>
+            prev.map((a) => (a.id === accountId ? updatedAccount : a))
+          );
+        }
+        return updatedAccount;
+      } catch (err) {
+        console.error('Error updating account status:', err);
+        setError('Failed to update account status');
+        return null;
+      }
+    },
+    [userId]
+  );
+
+  // Update lessons learned for a closed account
+  const updateLessonsLearned = useCallback(
+    async (
+      accountId: string,
+      lessonsLearned: string
+    ): Promise<TradingAccount | null> => {
+      if (!userId) return null;
+
+      try {
+        const updatedAccount = await changeAccountLessons(accountId, userId, lessonsLearned);
+        if (updatedAccount) {
+          setAccounts((prev) =>
+            prev.map((a) => (a.id === accountId ? updatedAccount : a))
+          );
+        }
+        return updatedAccount;
+      } catch (err) {
+        console.error('Error updating lessons learned:', err);
+        setError('Failed to update lessons learned');
+        return null;
+      }
+    },
+    [userId]
+  );
+
   return {
     accounts,
     loading,
@@ -148,5 +201,7 @@ export function useAccounts(userId: string | null) {
     deleteAccount,
     getAccount,
     refreshAccounts,
+    updateAccountStatus,
+    updateLessonsLearned,
   };
 }

@@ -19,6 +19,9 @@ export function AccountSelector({ className = '', compact = false }: AccountSele
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
+  // Only show active accounts in the selector (filter out passed/breached)
+  const activeAccounts = accounts.filter(a => !a.status || a.status === 'active');
+
   // Close dropdown when clicking outside
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -111,12 +114,12 @@ export function AccountSelector({ className = '', compact = false }: AccountSele
             {!selectedAccountId && <Check size={16} className="text-blue-400 shrink-0" />}
           </button>
 
-          {accounts.length > 0 && (
+          {activeAccounts.length > 0 && (
             <div className="border-t border-slate-700">
               <p className="px-3 py-1.5 text-xs font-medium text-slate-500 uppercase tracking-wider">
                 Your Accounts
               </p>
-              {accounts.map((account) => (
+              {activeAccounts.map((account) => (
                 <button
                   key={account.id}
                   onClick={() => {
@@ -142,7 +145,7 @@ export function AccountSelector({ className = '', compact = false }: AccountSele
             </div>
           )}
 
-          {accounts.length === 0 && (
+          {activeAccounts.length === 0 && (
             <div className="border-t border-slate-700 p-3 text-center">
               <p className="text-sm text-slate-400">No accounts created yet</p>
               <a

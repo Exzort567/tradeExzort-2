@@ -4,15 +4,16 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAccountContext } from '@/contexts/AccountContext';
 import { useTrades } from '@/hooks/useTrades';
 import { useAllAccountsMetrics } from '@/hooks/useAccountMetrics';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { AccountForm } from '@/components/accounts/AccountForm';
+import { AccountPostMortem } from '@/components/accounts/AccountPostMortem';
 import { Modal } from '@/components/ui/Modal';
-import { TradingAccount, AccountFormData } from '@/types';
+import { TradingAccount, AccountFormData, AccountStatus } from '@/types';
 import {
   Plus,
   Wallet,
@@ -27,20 +28,35 @@ import {
   AlertTriangle,
   Eye,
   EyeOff,
+  Skull,
+  CheckCircle2,
+  BarChart3,
+  ChevronDown,
+  ChevronUp,
+  RotateCcw,
 } from 'lucide-react';
 
 export default function AccountsPage() {
   const { user } = useAuth();
-  const { accounts, loading, addAccount, editAccount, deleteAccount } = useAccountContext();
+  const { accounts, loading, addAccount, editAccount, deleteAccount, updateAccountStatus, updateLessonsLearned } = useAccountContext();
   const { trades, loading: tradesLoading } = useTrades(user?.id || null, null); // Get all trades
   const accountsMetrics = useAllAccountsMetrics(accounts, trades);
 
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [showStatusModal, setShowStatusModal] = useState(false);
+  const [showPostMortemModal, setShowPostMortemModal] = useState(false);
+  const [statusTarget, setStatusTarget] = useState<AccountStatus>('active');
+  const [closureReason, setClosureReason] = useState('');
   const [selectedAccount, setSelectedAccount] = useState<TradingAccount | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [hiddenBalances, setHiddenBalances] = useState<Set<string>>(new Set());
+  const [showClosedAccounts, setShowClosedAccounts] = useState(true);
+
+  // Separate active and closed accounts
+  const activeAccounts = useMemo(() => accounts.filter(a => !a.status || a.status === 'active'), [accounts]);
+  const closedAccounts = useMemo(() => accounts.filter(a => a.status === 'passed' || a.status === 'breached'), [accounts]);
   
   // Load balance visibility preferences from localStorage
   useEffect(() => {
@@ -108,6 +124,39 @@ export default function AccountsPage() {
   const openDeleteModal = (account: TradingAccount) => {
     setSelectedAccount(account);
     setShowDeleteModal(true);
+  };
+
+  const openStatusModal = (account: TradingAccount, status: AccountStatus) => {
+    setSelectedAccount(account);
+    setStatusTarget(status);
+    setClosureReason('');
+    setShowStatusModal(true);
+  };
+
+  const handleStatusChange = async () => {
+    if (!selectedAccount) return;
+    setIsSubmitting(true);
+    const result = await updateAccountStatus(selectedAccount.id, statusTarget, closureReason || undefined);
+    setIsSubmitting(false);
+    if (result) {
+      setShowStatusModal(false);
+      setSelectedAccount(null);
+      setClosureReason('');
+    }
+  };
+
+  const handleReactivate = async (account: TradingAccount) => {
+    await updateAccountStatus(account.id, 'active');
+  };
+
+  const openPostMortem = (account: TradingAccount) => {
+    setSelectedAccount(account);
+    setShowPostMortemModal(true);
+  };
+
+  const handleSaveLessons = async (lessons: string) => {
+    if (!selectedAccount) return;
+    await updateLessonsLearned(selectedAccount.id, lessons);
   };
 
   const getAccountIcon = (account: TradingAccount) => {
@@ -185,10 +234,12 @@ export default function AccountsPage() {
         </button>
       </div>
 
-      {/* Accounts Grid */}
-      {accounts.length > 0 ? (
+      {/* ============================================ */}
+      {/* ACTIVE ACCOUNTS */}
+      {/* ============================================ */}
+      {activeAccounts.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {accounts.map((account) => {
+          {activeAccounts.map((account) => {
             const metrics = accountsMetrics.get(account.id);
             const currentBalance = metrics?.currentBalance ?? account.balance;
             const totalPnL = metrics?.totalPnL ?? 0;
@@ -365,6 +416,24 @@ export default function AccountsPage() {
                       </div>
                     )}
                   </div>
+
+                  {/* Status Change Buttons */}
+                  <div className="flex gap-2 pt-2 border-t border-slate-800">
+                    <button
+                      onClick={() => openStatusModal(account, 'passed')}
+                      className="flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-medium text-emerald-400 hover:text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 rounded-lg transition-all border border-emerald-500/20"
+                    >
+                      <CheckCircle2 size={14} />
+                      Passed
+                    </button>
+                    <button
+                      onClick={() => openStatusModal(account, 'breached')}
+                      className="flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-medium text-red-400 hover:text-red-300 bg-red-500/10 hover:bg-red-500/20 rounded-lg transition-all border border-red-500/20"
+                    >
+                      <Skull size={14} />
+                      Breached
+                    </button>
+                  </div>
                 </div>
               )}
             </div>
@@ -376,9 +445,9 @@ export default function AccountsPage() {
           <div className="w-16 h-16 rounded-full bg-blue-500/10 flex items-center justify-center mx-auto mb-4">
             <Wallet className="text-blue-400" size={32} />
           </div>
-          <h3 className="text-xl font-semibold text-white mb-2">No accounts yet</h3>
+          <h3 className="text-xl font-semibold text-white mb-2">No active accounts</h3>
           <p className="text-slate-400 mb-6">
-            Create your first trading account to start tracking your performance across different accounts.
+            Create a trading account to start tracking your performance.
           </p>
           <button
             onClick={() => setShowCreateModal(true)}
@@ -387,6 +456,135 @@ export default function AccountsPage() {
             <Plus size={20} />
             Create Your First Account
           </button>
+        </div>
+      )}
+
+      {/* ============================================ */}
+      {/* CLOSED ACCOUNTS SECTION */}
+      {/* ============================================ */}
+      {closedAccounts.length > 0 && (
+        <div className="space-y-4">
+          <button
+            onClick={() => setShowClosedAccounts(!showClosedAccounts)}
+            className="flex items-center gap-3 w-full text-left group"
+          >
+            <div className="flex items-center gap-2">
+              <h2 className="text-xl font-bold text-slate-300 group-hover:text-white transition-colors">
+                Closed Accounts
+              </h2>
+              <span className="px-2 py-0.5 text-xs font-medium bg-slate-700 text-slate-400 rounded-full">
+                {closedAccounts.length}
+              </span>
+            </div>
+            {showClosedAccounts ? (
+              <ChevronUp size={18} className="text-slate-500" />
+            ) : (
+              <ChevronDown size={18} className="text-slate-500" />
+            )}
+          </button>
+
+          {showClosedAccounts && (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {closedAccounts.map((account) => {
+                const metrics = accountsMetrics.get(account.id);
+                const currentBalance = metrics?.currentBalance ?? account.balance;
+                const totalPnL = metrics?.totalPnL ?? 0;
+                const accountTrades = trades.filter(t => t.accountId === account.id);
+                const winCount = accountTrades.filter(t => t.pnl > 0).length;
+                const winRate = accountTrades.length > 0 ? ((winCount / accountTrades.length) * 100) : 0;
+                const isPassed = account.status === 'passed';
+
+                return (
+                  <div
+                    key={account.id}
+                    className={`bg-slate-900/60 backdrop-blur-xl border rounded-2xl p-5 shadow-xl transition-all ${
+                      isPassed 
+                        ? 'border-emerald-500/30 hover:border-emerald-500/50' 
+                        : 'border-red-500/30 hover:border-red-500/50'
+                    }`}
+                  >
+                    {/* Status Bar */}
+                    <div className={`h-1 rounded-full mb-4 ${isPassed ? 'bg-emerald-500' : 'bg-red-500'}`} />
+
+                    {/* Header */}
+                    <div className="flex items-start justify-between mb-3">
+                      <div className="flex items-center gap-3">
+                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${isPassed ? 'bg-emerald-500/20' : 'bg-red-500/20'}`}>
+                          {isPassed ? <Trophy className="text-emerald-400" size={22} /> : <Skull className="text-red-400" size={22} />}
+                        </div>
+                        <div>
+                          <h3 className="font-semibold text-white truncate max-w-[160px]">
+                            {account.name}
+                          </h3>
+                          <span className={`px-2 py-0.5 text-[10px] font-bold rounded-full ${
+                            isPassed ? 'bg-emerald-500/20 text-emerald-400' : 'bg-red-500/20 text-red-400'
+                          }`}>
+                            {isPassed ? 'PASSED' : 'BREACHED'}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="flex gap-1">
+                        <button
+                          onClick={() => handleReactivate(account)}
+                          className="p-2 text-slate-400 hover:text-blue-400 hover:bg-blue-500/10 rounded-lg transition-colors"
+                          title="Reactivate account"
+                        >
+                          <RotateCcw size={14} />
+                        </button>
+                        <button
+                          onClick={() => openDeleteModal(account)}
+                          className="p-2 text-slate-400 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Mini Summary */}
+                    <div className="grid grid-cols-3 gap-2 mb-3">
+                      <div className="bg-slate-800/50 rounded-lg p-2 text-center">
+                        <p className="text-[10px] text-slate-500 uppercase">Net P&L</p>
+                        <p className={`text-sm font-bold ${totalPnL >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+                          {totalPnL >= 0 ? '+' : ''}${totalPnL.toFixed(0)}
+                        </p>
+                      </div>
+                      <div className="bg-slate-800/50 rounded-lg p-2 text-center">
+                        <p className="text-[10px] text-slate-500 uppercase">Win Rate</p>
+                        <p className={`text-sm font-bold ${winRate >= 50 ? 'text-emerald-400' : 'text-red-400'}`}>
+                          {winRate.toFixed(0)}%
+                        </p>
+                      </div>
+                      <div className="bg-slate-800/50 rounded-lg p-2 text-center">
+                        <p className="text-[10px] text-slate-500 uppercase">Trades</p>
+                        <p className="text-sm font-bold text-slate-300">
+                          {accountTrades.length}
+                        </p>
+                      </div>
+                    </div>
+
+                    {account.closedAt && (
+                      <p className="text-[11px] text-slate-500 mb-3">
+                        Closed {new Date(account.closedAt).toLocaleDateString()}
+                      </p>
+                    )}
+
+                    {/* View Summary Button */}
+                    <button
+                      onClick={() => openPostMortem(account)}
+                      className={`w-full flex items-center justify-center gap-2 py-2.5 text-sm font-medium rounded-lg transition-all border ${
+                        isPassed 
+                          ? 'text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 border-emerald-500/20' 
+                          : 'text-red-400 bg-red-500/10 hover:bg-red-500/20 border-red-500/20'
+                      }`}
+                    >
+                      <BarChart3 size={16} />
+                      View Full Summary
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
 
@@ -468,6 +666,100 @@ export default function AccountsPage() {
             </button>
           </div>
         </div>
+      </Modal>
+
+      {/* Status Change Modal (Pass / Breach) */}
+      <Modal
+        isOpen={showStatusModal}
+        onClose={() => {
+          setShowStatusModal(false);
+          setSelectedAccount(null);
+          setClosureReason('');
+        }}
+        title={statusTarget === 'passed' ? 'Mark as Passed' : 'Mark as Breached'}
+        size="md"
+      >
+        <div className="space-y-4">
+          <div className={`flex items-center gap-3 p-4 rounded-xl ${
+            statusTarget === 'passed' ? 'bg-emerald-500/10 border border-emerald-500/20' : 'bg-red-500/10 border border-red-500/20'
+          }`}>
+            {statusTarget === 'passed' ? (
+              <Trophy className="text-emerald-400" size={28} />
+            ) : (
+              <Skull className="text-red-400" size={28} />
+            )}
+            <div>
+              <p className="font-semibold text-white">{selectedAccount?.name}</p>
+              <p className="text-sm text-slate-400">
+                {statusTarget === 'passed'
+                  ? 'Mark this account as passed. It will be moved to the Closed Accounts section.'
+                  : 'Mark this account as breached. It will be archived with a full post-mortem summary.'}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <label className="text-sm font-medium text-slate-300">
+              Reason / Notes <span className="text-slate-500">(optional)</span>
+            </label>
+            <textarea
+              value={closureReason}
+              onChange={(e) => setClosureReason(e.target.value)}
+              placeholder={statusTarget === 'passed'
+                ? 'e.g., Hit profit target on day 12...'
+                : 'e.g., Hit max drawdown after revenge trading...'}
+              className="w-full h-24 bg-slate-800 border border-slate-700 rounded-lg p-3 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-blue-500 resize-none"
+            />
+          </div>
+
+          <div className="flex gap-3">
+            <button
+              onClick={() => {
+                setShowStatusModal(false);
+                setSelectedAccount(null);
+                setClosureReason('');
+              }}
+              className="flex-1 h-11 bg-slate-700 hover:bg-slate-600 text-white font-medium rounded-lg transition-all disabled:opacity-50"
+              disabled={isSubmitting}
+            >
+              Cancel
+            </button>
+            <button
+              onClick={handleStatusChange}
+              className={`flex-1 h-11 font-semibold rounded-lg transition-all disabled:opacity-50 ${
+                statusTarget === 'passed'
+                  ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                  : 'bg-red-600 hover:bg-red-700 text-white'
+              }`}
+              disabled={isSubmitting}
+            >
+              {isSubmitting
+                ? 'Saving...'
+                : statusTarget === 'passed'
+                ? 'Mark as Passed'
+                : 'Mark as Breached'}
+            </button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Post-Mortem Summary Modal */}
+      <Modal
+        isOpen={showPostMortemModal}
+        onClose={() => {
+          setShowPostMortemModal(false);
+          setSelectedAccount(null);
+        }}
+        title={`Account Summary — ${selectedAccount?.name || ''}`}
+        size="full"
+      >
+        {selectedAccount && (
+          <AccountPostMortem
+            account={selectedAccount}
+            trades={trades}
+            onSaveLessons={handleSaveLessons}
+          />
+        )}
       </Modal>
     </div>
   );
