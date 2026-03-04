@@ -16,7 +16,7 @@ export type TradeDirection = 'Long' | 'Short';
 // ============================================
 
 // Account types available
-export type AccountType = 'challenge' | 'funded' | 'personal';
+export type AccountType = 'challenge' | 'funded' | 'personal' | 'backtest';
 
 // Account lifecycle status
 export type AccountStatus = 'active' | 'passed' | 'breached';
@@ -69,8 +69,14 @@ export interface PersonalAccount extends BaseAccount {
   currentBalance: number; // real-time balance based on trades
 }
 
+// Backtest Account - paper trading / strategy testing
+export interface BacktestAccount extends BaseAccount {
+  accountType: 'backtest';
+  currentBalance: number; // real-time balance based on trades
+}
+
 // Union type for all account types
-export type TradingAccount = ChallengeAccount | FundedAccount | PersonalAccount;
+export type TradingAccount = ChallengeAccount | FundedAccount | PersonalAccount | BacktestAccount;
 
 // Form data for creating/updating accounts
 export interface AccountFormData {

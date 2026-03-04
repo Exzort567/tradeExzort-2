@@ -3,7 +3,7 @@
 // ============================================
 
 import { openDB, DBSchema, IDBPDatabase } from 'idb';
-import { TradingAccount, AccountFormData, AccountStatus, ChallengeAccount, FundedAccount, PersonalAccount } from '@/types';
+import { TradingAccount, AccountFormData, AccountStatus, ChallengeAccount, FundedAccount, PersonalAccount, BacktestAccount } from '@/types';
 import { v4 as uuidv4 } from 'uuid';
 import { getLastDailyResetTime } from '@/lib/accountMetrics';
 
@@ -97,6 +97,12 @@ export async function saveAccount(
       dailyLoss: 0,
       dailyLossResetDate: lastResetTime,
     } as FundedAccount;
+  } else if (accountData.accountType === 'backtest') {
+    account = {
+      ...baseAccount,
+      accountType: 'backtest',
+      currentBalance: accountData.balance,
+    } as BacktestAccount;
   } else {
     account = {
       ...baseAccount,

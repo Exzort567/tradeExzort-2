@@ -18,6 +18,7 @@ const accountTypes: { value: AccountType; label: string; description: string }[]
   { value: 'challenge', label: 'Challenge Account', description: 'Prop firm evaluation/challenge' },
   { value: 'funded', label: 'Funded Account', description: 'Prop firm funded account' },
   { value: 'personal', label: 'Personal Account', description: 'Your personal/live account' },
+  { value: 'backtest', label: 'Backtest Account', description: 'Paper trading / strategy testing' },
 ];
 
 export function AccountForm({
@@ -30,19 +31,19 @@ export function AccountForm({
     name: initialData?.name || '',
     accountType: initialData?.accountType || 'personal',
     balance: initialData?.balance || 0,
-    propFirmName: initialData?.accountType !== 'personal' 
+    propFirmName: (initialData?.accountType === 'challenge' || initialData?.accountType === 'funded') 
       ? (initialData as any)?.propFirmName || '' 
       : '',
-    maxDailyDrawdown: initialData?.accountType !== 'personal' 
+    maxDailyDrawdown: (initialData?.accountType === 'challenge' || initialData?.accountType === 'funded') 
       ? (initialData as any)?.maxDailyDrawdown || 0 
       : undefined,
-    maxDrawdown: initialData?.accountType !== 'personal' 
+    maxDrawdown: (initialData?.accountType === 'challenge' || initialData?.accountType === 'funded') 
       ? (initialData as any)?.maxDrawdown || 0 
       : undefined,
     profitTarget: initialData?.accountType === 'challenge' 
       ? (initialData as any)?.profitTarget || 0 
       : undefined,
-    consistency: initialData?.accountType !== 'personal' 
+    consistency: (initialData?.accountType === 'challenge' || initialData?.accountType === 'funded') 
       ? (initialData as any)?.consistency 
       : undefined,
   });
@@ -60,7 +61,7 @@ export function AccountForm({
       newErrors.balance = 'Balance cannot be negative';
     }
 
-    if (formData.accountType !== 'personal') {
+    if (formData.accountType === 'challenge' || formData.accountType === 'funded') {
       if (!formData.propFirmName?.trim()) {
         newErrors.propFirmName = 'Prop firm name is required';
       }
@@ -90,7 +91,7 @@ export function AccountForm({
     await onSubmit(formData);
   };
 
-  const showPropFirmFields = formData.accountType !== 'personal';
+  const showPropFirmFields = formData.accountType === 'challenge' || formData.accountType === 'funded';
   const showProfitTarget = formData.accountType === 'challenge';
 
   return (

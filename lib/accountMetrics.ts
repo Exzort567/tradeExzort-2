@@ -2,7 +2,7 @@
 // ACCOUNT METRICS CALCULATION UTILITIES
 // ============================================
 
-import { Trade, TradingAccount, ChallengeAccount, FundedAccount, PersonalAccount, AccountMetrics } from '@/types';
+import { Trade, TradingAccount, ChallengeAccount, FundedAccount, PersonalAccount, BacktestAccount, AccountMetrics } from '@/types';
 import { parseISO, isAfter, isBefore, startOfDay, set } from 'date-fns';
 import { toZonedTime, fromZonedTime } from 'date-fns-tz';
 
@@ -94,11 +94,13 @@ export function calculateDailyLoss(trades: Trade[], lastResetDate: string): numb
   
   console.log('Trades after reset:', todayTrades.length);
   
-  // Sum only losses for daily loss calculation
-  const dailyLoss = todayTrades
-    .filter(t => t.pnl < 0)
-    .reduce((sum, t) => sum + Math.abs(t.pnl), 0);
+  // Calculate net daily PnL (profits offset losses)
+  const netDailyPnL = todayTrades.reduce((sum, t) => sum + t.pnl, 0);
   
+  // Daily loss is the absolute value of net loss (0 if net positive)
+  const dailyLoss = netDailyPnL < 0 ? Math.abs(netDailyPnL) : 0;
+  
+  console.log('Net Daily PnL:', netDailyPnL);
   console.log('Daily Loss Total:', dailyLoss);
   
   return dailyLoss;
@@ -188,7 +190,7 @@ export function calculateAccountMetrics(
   const startingBalance = account.balance; // Original balance from form
   const currentBalance = startingBalance + totalPnL;
 
-  if (account.accountType === 'personal') {
+  if (account.accountType === 'personal' || account.accountType === 'backtest') {
     return {
       currentBalance,
       startingBalance,
@@ -291,6 +293,13 @@ export function getUpdatedAccountWithMetrics(
       ...account,
       currentBalance,
     } as PersonalAccount;
+  }
+
+  if (account.accountType === 'backtest') {
+    return {
+      ...account,
+      currentBalance,
+    } as BacktestAccount;
   }
 
   // For funded and challenge accounts

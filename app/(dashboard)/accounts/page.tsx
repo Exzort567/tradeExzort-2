@@ -167,6 +167,8 @@ export default function AccountsPage() {
         return <Building2 className="text-green-400" size={24} />;
       case 'personal':
         return <User className="text-blue-400" size={24} />;
+      case 'backtest':
+        return <Wallet className="text-purple-400" size={24} />;
       default:
         return <Wallet className="text-slate-400" size={24} />;
     }
@@ -190,6 +192,12 @@ export default function AccountsPage() {
         return (
           <span className="px-2 py-0.5 text-xs font-medium bg-blue-500/10 text-blue-400 rounded-full">
             Personal
+          </span>
+        );
+      case 'backtest':
+        return (
+          <span className="px-2 py-0.5 text-xs font-medium bg-purple-500/10 text-purple-400 rounded-full">
+            Backtest
           </span>
         );
       default:
@@ -303,7 +311,7 @@ export default function AccountsPage() {
               </div>
 
               {/* Prop Firm Details */}
-              {account.accountType !== 'personal' && (
+              {(account.accountType === 'challenge' || account.accountType === 'funded') && (
                 <div className="space-y-3 pt-3 border-t border-slate-800">
                   <div className="flex items-center gap-2 text-sm">
                     <Building2 size={14} className="text-slate-400" />

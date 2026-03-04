@@ -446,7 +446,7 @@ export function TradeForm({
               <option value="">Select an account...</option>
               {accounts.map((account) => (
                 <option key={account.id} value={account.id}>
-                  {account.name} ({account.accountType === 'challenge' ? 'Challenge' : account.accountType === 'funded' ? 'Funded' : 'Personal'})
+                  {account.name} ({account.accountType === 'challenge' ? 'Challenge' : account.accountType === 'funded' ? 'Funded' : account.accountType === 'backtest' ? 'Backtest' : 'Personal'})
                 </option>
               ))}
             </select>
