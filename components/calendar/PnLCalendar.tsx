@@ -4,7 +4,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, getDay, addMonths, subMonths, isSameMonth, isToday } from 'date-fns';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { CalendarDay, Trade } from '@/types';
@@ -19,7 +19,7 @@ interface PnLCalendarProps {
   onDeleteTrade: (trade: Trade) => void;
 }
 
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', ''];
 
 export function PnLCalendar({
   trades,
@@ -64,6 +64,44 @@ export function PnLCalendar({
     setSelectedDay(null);
     setSelectedTrade(null);
   };
+
+  // Build weekly rows for the calendar
+  const weeklyRows = useMemo(() => {
+    type CellType = { type: 'empty' } | { type: 'day'; day: CalendarDay };
+    const cells: CellType[] = [];
+
+    // Add empty cells for days before month starts
+    for (let i = 0; i < startingDayOfWeek; i++) {
+      cells.push({ type: 'empty' });
+    }
+
+    // Add actual calendar days
+    for (const day of calendarDays) {
+      cells.push({ type: 'day', day });
+    }
+
+    // Pad the last week with empty cells
+    while (cells.length % 7 !== 0) {
+      cells.push({ type: 'empty' });
+    }
+
+    // Split into weeks of 7
+    const weeks: { cells: CellType[]; weeklyPnL: number; hasTrades: boolean }[] = [];
+    for (let i = 0; i < cells.length; i += 7) {
+      const weekCells = cells.slice(i, i + 7);
+      let weeklyPnL = 0;
+      let hasTrades = false;
+      for (const cell of weekCells) {
+        if (cell.type === 'day' && cell.day.trades.length > 0) {
+          weeklyPnL += cell.day.pnl;
+          hasTrades = true;
+        }
+      }
+      weeks.push({ cells: weekCells, weeklyPnL, hasTrades });
+    }
+
+    return weeks;
+  }, [calendarDays, startingDayOfWeek]);
 
   return (
     <div className="space-y-4">
@@ -113,76 +151,116 @@ export function PnLCalendar({
       <div className="glass-card p-3 sm:p-5">
         {/* Weekday Headers */}
         <div className="calendar-grid mb-1">
-          {WEEKDAYS.map((day) => (
+          {WEEKDAYS.map((day, i) => (
             <div
-              key={day}
-              className="text-center text-[11px] font-semibold text-slate-500 py-1.5 uppercase tracking-wider"
+              key={day || 'weekly-header'}
+              className={`text-center text-[11px] font-semibold text-slate-500 py-1.5 uppercase tracking-wider ${
+                i === 7 ? 'w-[70px]' : ''
+              }`}
             >
               {day}
             </div>
           ))}
         </div>
 
-        {/* Calendar Days */}
+        {/* Calendar Days - rendered week by week */}
         <div className="calendar-grid">
-          {/* Empty cells for days before month starts */}
-          {Array.from({ length: startingDayOfWeek }).map((_, i) => (
-            <div key={`empty-${i}`} className="calendar-day no-trades opacity-30" />
-          ))}
+          {weeklyRows.map((week, weekIdx) => (
+            <>
+              {/* 7 day cells */}
+              {week.cells.map((cell, cellIdx) => {
+                if (cell.type === 'empty') {
+                  return (
+                    <div key={`empty-${weekIdx}-${cellIdx}`} className="calendar-day no-trades opacity-30" />
+                  );
+                }
 
-          {/* Actual calendar days */}
-          {calendarDays.map((day) => {
-            const dayDate = new Date(day.date);
-            const hasTrades = day.trades.length > 0;
-            const isProfit = day.pnl > 0;
-            const isLoss = day.pnl < 0;
-            const isTodayDate = isToday(dayDate);
+                const day = cell.day;
+                const dayDate = new Date(day.date);
+                const hasTrades = day.trades.length > 0;
+                const isProfit = day.pnl > 0;
+                const isLoss = day.pnl < 0;
+                const isTodayDate = isToday(dayDate);
 
-            return (
-              <div
-                key={day.date}
-                onClick={() => handleDayClick(day)}
-                className={`calendar-day ${
-                  hasTrades
-                    ? isProfit
-                      ? 'profit has-trades'
-                      : isLoss
-                      ? 'loss has-trades'
-                      : 'no-trades'
-                    : 'no-trades'
-                } ${hasTrades ? 'cursor-pointer' : 'cursor-default'} ${
-                  isTodayDate ? 'ring-2 ring-blue-500 ring-offset-1 ring-offset-slate-900' : ''
-                }`}
-              >
-                {/* Day number - top left */}
-                <span
-                  className={`text-[11px] leading-none font-medium ${
-                    isTodayDate
-                      ? 'text-blue-400 font-bold'
-                      : hasTrades
-                      ? 'text-slate-300'
-                      : 'text-slate-500'
-                  }`}
-                >
-                  {format(dayDate, 'd')}
-                </span>
-                {hasTrades && (
-                  <div className="mt-auto w-full">
+                return (
+                  <div
+                    key={day.date}
+                    onClick={() => handleDayClick(day)}
+                    className={`calendar-day ${
+                      hasTrades
+                        ? isProfit
+                          ? 'profit has-trades'
+                          : isLoss
+                          ? 'loss has-trades'
+                          : 'no-trades'
+                        : 'no-trades'
+                    } ${hasTrades ? 'cursor-pointer' : 'cursor-default'} ${
+                      isTodayDate ? 'ring-2 ring-blue-500 ring-offset-1 ring-offset-slate-900' : ''
+                    }`}
+                  >
                     <span
-                      className={`text-sm font-bold block ${
-                        isProfit ? 'text-emerald-400' : isLoss ? 'text-red-400' : 'text-slate-400'
+                      className={`text-[11px] leading-none font-medium ${
+                        isTodayDate
+                          ? 'text-blue-400 font-bold'
+                          : hasTrades
+                          ? 'text-slate-300'
+                          : 'text-slate-500'
                       }`}
                     >
-                      {formatPnL(day.pnl)}
+                      {format(dayDate, 'd')}
                     </span>
-                    <span className="text-[10px] text-slate-500 block mt-0.5">
-                      {day.trades.length} {day.trades.length > 1 ? 'Trades' : 'Trade'}
-                    </span>
+                    {hasTrades && (
+                      <div className="mt-auto w-full">
+                        <span
+                          className={`text-sm font-bold block ${
+                            isProfit ? 'text-emerald-400' : isLoss ? 'text-red-400' : 'text-slate-400'
+                          }`}
+                        >
+                          {formatPnL(day.pnl)}
+                        </span>
+                        <span className="text-[10px] text-slate-500 block mt-0.5">
+                          {day.trades.length} {day.trades.length > 1 ? 'Trades' : 'Trade'}
+                        </span>
+                      </div>
+                    )}
                   </div>
+                );
+              })}
+
+              {/* Weekly Total cell */}
+              <div
+                key={`week-total-${weekIdx}`}
+                className={`flex flex-col items-center justify-center rounded-lg min-h-[80px] w-[70px] transition-all ${
+                  week.hasTrades
+                    ? week.weeklyPnL > 0
+                      ? 'bg-emerald-500/10 border border-emerald-500/20'
+                      : week.weeklyPnL < 0
+                      ? 'bg-red-500/10 border border-red-500/20'
+                      : 'bg-slate-800/50 border border-slate-700'
+                    : 'bg-slate-800/30 border border-slate-700/50'
+                }`}
+              >
+                {week.hasTrades ? (
+                  <>
+                    <span className="text-[9px] text-slate-500 uppercase font-semibold tracking-wider mb-1">Week</span>
+                    <span
+                      className={`text-sm font-bold ${
+                        week.weeklyPnL > 0
+                          ? 'text-emerald-400'
+                          : week.weeklyPnL < 0
+                          ? 'text-red-400'
+                          : 'text-slate-400'
+                      }`}
+                    >
+                      {formatPnL(week.weeklyPnL)}
+                    </span>
+                  </>
+                ) : (
+                  <span className="text-[9px] text-slate-600">—</span>
                 )}
               </div>
-            );
-          })}
+            </>
+          ))}
         </div>
       </div>
 
