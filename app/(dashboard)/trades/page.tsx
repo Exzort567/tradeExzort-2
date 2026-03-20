@@ -20,9 +20,10 @@ import { SessionDayAnalytics } from '@/components/trades/SessionDayAnalytics';
 
 export default function TradesPage() {
   const { user } = useAuth();
-  const { selectedAccountId, selectedAccount } = useAccountContext();
+  const { selectedAccountId, selectedAccount, setSelectedAccountId } = useAccountContext();
   const { trades, loading, deleteTrade } = useTrades(user?.id || null, selectedAccountId);
   const router = useRouter();
+  const isSelectedAccountClosed = !!selectedAccount && selectedAccount.status !== 'active';
 
   const [selectedTrade, setSelectedTrade] = useState<Trade | null>(null);
   const [showViewModal, setShowViewModal] = useState(false);
@@ -83,11 +84,38 @@ export default function TradesPage() {
             }
           </p>
         </div>
-        <Link href="/trades/new" className="h-11 px-5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg transition-all duration-200 shadow-lg shadow-blue-900/20 inline-flex items-center gap-2">
-          <Plus size={20} />
-          Add Trade
-        </Link>
+        {isSelectedAccountClosed ? (
+          <button
+            type="button"
+            disabled
+            className="h-11 px-5 bg-slate-700/60 text-slate-400 font-semibold rounded-lg cursor-not-allowed inline-flex items-center gap-2"
+            title="Cannot add new trades to passed or breached accounts"
+          >
+            <Plus size={20} />
+            Add Trade
+          </button>
+        ) : (
+          <Link href="/trades/new" className="h-11 px-5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg transition-all duration-200 shadow-lg shadow-blue-900/20 inline-flex items-center gap-2">
+            <Plus size={20} />
+            Add Trade
+          </Link>
+        )}
       </div>
+
+      {isSelectedAccountClosed && (
+        <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <p className="text-sm text-amber-300">
+            You are viewing a closed account ({selectedAccount?.status}). Trade history is available, but new trades are disabled.
+          </p>
+          <button
+            type="button"
+            onClick={() => setSelectedAccountId(null)}
+            className="h-9 px-3 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 text-sm font-medium transition-colors"
+          >
+            Switch to All Accounts
+          </button>
+        </div>
+      )}
 
       {/* Session & Day Analytics */}
       {trades.length > 0 && (
@@ -113,10 +141,12 @@ export default function TradesPage() {
           <p className="text-slate-400 mb-6">
             Start tracking your trades to build your journal.
           </p>
-          <Link href="/trades/new" className="h-11 px-5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg transition-all duration-200 shadow-lg shadow-blue-900/20 inline-flex items-center gap-2">
-            <Plus size={20} />
-            Add Your First Trade
-          </Link>
+          {!isSelectedAccountClosed && (
+            <Link href="/trades/new" className="h-11 px-5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg transition-all duration-200 shadow-lg shadow-blue-900/20 inline-flex items-center gap-2">
+              <Plus size={20} />
+              Add Your First Trade
+            </Link>
+          )}
         </div>
       )}
 

@@ -5,7 +5,7 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
-import { ChevronDown, Wallet, Check, Building2, Trophy, User } from 'lucide-react';
+import { ChevronDown, Wallet, Check, Building2, Trophy, User, Skull, CheckCircle2 } from 'lucide-react';
 import { useAccountContext } from '@/contexts/AccountContext';
 import { TradingAccount } from '@/types';
 
@@ -19,8 +19,8 @@ export function AccountSelector({ className = '', compact = false }: AccountSele
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  // Only show active accounts in the selector (filter out passed/breached)
-  const activeAccounts = accounts.filter(a => !a.status || a.status === 'active');
+  const activeAccounts = accounts.filter((a) => !a.status || a.status === 'active');
+  const closedAccounts = accounts.filter((a) => a.status === 'passed' || a.status === 'breached');
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -145,7 +145,45 @@ export function AccountSelector({ className = '', compact = false }: AccountSele
             </div>
           )}
 
-          {activeAccounts.length === 0 && (
+          {closedAccounts.length > 0 && (
+            <div className="border-t border-slate-700">
+              <p className="px-3 py-1.5 text-xs font-medium text-slate-500 uppercase tracking-wider">
+                Closed Accounts
+              </p>
+              {closedAccounts.map((account) => {
+                const isPassed = account.status === 'passed';
+                return (
+                  <button
+                    key={account.id}
+                    onClick={() => {
+                      setSelectedAccountId(account.id);
+                      setIsOpen(false);
+                    }}
+                    className={`flex items-center gap-3 w-full px-3 py-2.5 hover:bg-slate-800 transition-colors text-left ${
+                      selectedAccountId === account.id ? 'bg-blue-500/10' : ''
+                    }`}
+                  >
+                    {isPassed ? (
+                      <CheckCircle2 size={16} className="text-emerald-400 shrink-0" />
+                    ) : (
+                      <Skull size={16} className="text-red-400 shrink-0" />
+                    )}
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium text-white truncate">{account.name}</p>
+                      <p className="text-xs text-slate-400">
+                        {isPassed ? 'Passed' : 'Breached'} • {formatBalance(account.balance)}
+                      </p>
+                    </div>
+                    {selectedAccountId === account.id && (
+                      <Check size={16} className="text-blue-400 shrink-0" />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {accounts.length === 0 && (
             <div className="border-t border-slate-700 p-3 text-center">
               <p className="text-sm text-slate-400">No accounts created yet</p>
               <a
