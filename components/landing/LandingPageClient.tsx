@@ -21,97 +21,9 @@ export default function LandingPageClient({ user }: LandingPageClientProps) {
   const featuresRef = useRef<HTMLDivElement>(null);
   const comparisonRef = useRef<HTMLDivElement>(null);
   const ctaRef = useRef<HTMLDivElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [imagesLoaded, setImagesLoaded] = useState(false);
 
   useEffect(() => {
-    // Preload image sequence
-    const frameCount = 80;
-    const images: HTMLImageElement[] = [];
-    let loadedCount = 0;
-
-    const imageSeq = {
-      frame: 0
-    };
-
-    for (let i = 0; i < frameCount; i++) {
-      const img = new window.Image();
-      const frameNum = i.toString().padStart(3, '0');
-      img.src = `/chartHero/chartHero_${frameNum}.jpg`;
-      img.onload = () => {
-        loadedCount++;
-        if (loadedCount === frameCount) {
-          setImagesLoaded(true);
-        }
-      };
-      images.push(img);
-    }
-
-    if (!canvasRef.current) return;
-
-    const canvas = canvasRef.current;
-    const context = canvas.getContext('2d', { alpha: false });
-    
-    if (!context) return;
-
-    // Set canvas size with device pixel ratio for sharp rendering
-    const dpr = window.devicePixelRatio || 1;
-    const rect = canvas.getBoundingClientRect();
-    
-    canvas.width = rect.width * dpr;
-    canvas.height = rect.height * dpr;
-    canvas.style.width = `${rect.width}px`;
-    canvas.style.height = `${rect.height}px`;
-    
-    context.scale(dpr, dpr);
-
-    // Render function with cropping and quality improvements
-    const render = () => {
-      if (context && images[imageSeq.frame] && images[imageSeq.frame].complete) {
-        context.clearRect(0, 0, canvas.width, canvas.height);
-        
-        // Disable smoothing for sharper images
-        context.imageSmoothingEnabled = false;
-        
-        // Source dimensions (crop bottom 10% to remove watermark)
-        const sourceX = 0;
-        const sourceY = 0;
-        const sourceWidth = images[imageSeq.frame].width;
-        const sourceHeight = images[imageSeq.frame].height * 0.9; // Crop bottom 10%
-        
-        // Draw cropped and scaled image at actual canvas size
-        context.drawImage(
-          images[imageSeq.frame],
-          sourceX, sourceY, sourceWidth, sourceHeight,
-          0, 0, rect.width, rect.height
-        );
-      }
-    };
-
-    // Initial render with first frame
-    const initialRender = setInterval(() => {
-      if (images[0] && images[0].complete) {
-        clearInterval(initialRender);
-        render();
-      }
-    }, 100);
-
     const ctx = gsap.context(() => {
-      // Scroll-triggered image sequence animation
-      gsap.to(imageSeq, {
-        frame: frameCount - 1,
-        snap: 'frame',
-        scrollTrigger: {
-          trigger: heroRef.current,
-          start: 'top top',
-          end: '+=300%',
-          scrub: 0.5,
-          pin: true,
-          anticipatePin: 1,
-          onUpdate: () => render(),
-        },
-      });
-
       // Hero text animations
       gsap.from('.hero-title', {
         opacity: 0,
@@ -139,7 +51,6 @@ export default function LandingPageClient({ user }: LandingPageClientProps) {
 
     return () => {
       ctx.revert();
-      clearInterval(initialRender);
     };
   }, []);
 
@@ -198,18 +109,10 @@ export default function LandingPageClient({ user }: LandingPageClientProps) {
         </div>
       </nav>
 
-      {/* Hero Section with Scroll Animation */}
-      <section ref={heroRef} className="relative h-screen">
+      {/* Hero Section */}
+      <section ref={heroRef} className="relative h-screen bg-slate-950">
+        <div className="absolute inset-0 bg-gradient-to-br from-blue-900/20 to-slate-900/80"></div>
         <div className="h-screen flex items-center justify-center overflow-hidden">
-          {/* Canvas for image sequence */}
-          <canvas
-            ref={canvasRef}
-            className="absolute top-0 left-0 w-full h-full object-cover"
-            style={{
-              imageRendering: 'crisp-edges',
-            }}
-          />
-          
           {/* Hero Content Overlay */}
           <div className="relative z-10 container mx-auto px-6 text-center">
             <div className="max-w-3xl mx-auto">
